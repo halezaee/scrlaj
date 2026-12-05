@@ -1,0 +1,284 @@
+/* ---------- screens ---------- */
+function goEdit() {
+  if (!S.items.length) return;
+  onEdit = true; $('#pick').classList.add('behind'); $('#edit').classList.remove('away');
+  $('#swipeBtn').classList.toggle('hide', S.mode !== 'slides');
+  $('#editTitle').textContent = S.mode === 'slides' ? 'Slides' : 'Collage';
+  S.view = { z: 1, x: 0, y: 0 }; drawBoard(); setTimeout(drawBoard, 320);
+  const seen = +(localStorage.getItem('sjTips') || 0); localStorage.setItem('sjTips', seen + 1);
+  const tip = $('#tip'); tip.classList.toggle('gone', seen >= 3); tip.style.opacity = '';
+  clearTimeout(goEdit.tt); goEdit.tt = setTimeout(() => { tip.style.opacity = 0; setTimeout(() => { tip.classList.add('gone'); drawBoard(); }, 450); }, 6000);
+}
+function tipOn() { const t = $('#tip'); return !!t && !t.classList.contains('gone'); }
+function goPick() {
+  closeSheet(); onEdit = false; S.sel = -1; $('#pick').classList.remove('behind'); $('#edit').classList.add('away'); drawBoard(); setTimeout(drawBoard, 320);
+}
+$('#goEdit').onclick = goEdit;
+$('#goBack').onclick = goPick;
+$('#swipeBtn').onclick = () => openCarousel();
+
+/* ---------- bottom sheets ---------- */
+let sheetName = '';
+$$('.tool').forEach(b => b.addEventListener('click', () => {
+  const t = b.dataset.t;
+  if (t === 'shuffle') { randomize(); note(S.mode === 'slides' ? 'New layouts — slide order stays' : 'Shuffled'); return; }
+  openSheet(t);
+}));
+$('#sheetDone').onclick = () => closeSheet();
+function openSheet(name) {
+  if (sheetName === 'swap' && name !== 'swap') swapEnd();
+  sheetName = name; const dock = $('#dock'); dock.classList.add('open'); dock.classList.toggle('tall', name === 'text');
+  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', sound: 'Sound', quality: 'Quality', swap: 'Swap' };
+  $('#sheetTitle').textContent = titles[name] || '';
+  buildSheet(); drawBoard(); setTimeout(drawBoard, 270);
+}
+function closeSheet() {
+  if (!sheetName) return; if (sheetName === 'swap') swapEnd(); sheetName = ''; builtSheet = null; $('#dock').classList.remove('open', 'tall'); $('#dock').style.flexBasis = ''; drawBoard(); setTimeout(drawBoard, 270);
+}
+let builtSheet = null;
+function buildSheet() {
+  const B = $('#sheetBody'); const same = builtSheet === sheetName && B.childNodes.length;
+  // rebuilding the same tool (picked a style/font/colour): keep where the user was scrolled
+  const top = same ? B.scrollTop : 0;
+  const rows = same ? [...B.children].map(e => e.scrollLeft) : [];
+  B.innerHTML = ''; builtSheet = sheetName;
+  const f = SHEETS[sheetName]; if (f) f(B);
+  fitDock();
+  B.scrollTop = top; [...B.children].forEach((e, i) => { if (rows[i]) e.scrollLeft = rows[i]; });
+  if (same) requestAnimationFrame(() => { B.scrollTop = top; });
+}
+// portrait: open the tool panel exactly as tall as its content (capped) so nothing is cut off
+function fitDock() {
+  const dock = $('#dock');
+  if (!sheetName || sheetName === 'text' || isLand()) { dock.style.flexBasis = ''; return; }
+  const B = $('#sheetBody'); const pb = parseFloat(getComputedStyle(dock).paddingBottom) || 0;
+  // measure the content itself, not B.scrollHeight: once the panel is sized, scrollHeight is at least the panel's
+  // own height, so every rebuild (each swap tap) grew the panel a little and the preview shrank (Hale, iPhone)
+  const br = B.getBoundingClientRect(); let bot = 0;
+  [...B.children].forEach(k => { const r = k.getBoundingClientRect(); if (r.height) bot = Math.max(bot, r.bottom + (parseFloat(getComputedStyle(k).marginBottom) || 0)); });
+  const content = bot ? bot - br.top + B.scrollTop + (parseFloat(getComputedStyle(B).paddingBottom) || 0) : 0;
+  const want = $('#sheetTop').offsetHeight + content + pb + 2;
+  const h = Math.round(Math.min(window.innerHeight * 0.55, Math.max(150, want)));
+  if (Math.abs((parseFloat(dock.style.flexBasis) || 0) - h) > 2) { dock.style.flexBasis = h + 'px'; }
+}
+window.addEventListener('resize', () => { if (sheetName) fitDock(); });
+function optBtn(label, sub, on, fn, extra) {
+  const b = mk('button', 'opt' + (on ? ' on' : '')); if (extra) b.appendChild(extra);
+  const l = mk('b'); l.textContent = label; b.appendChild(l); if (sub) { const s = mk('small'); s.textContent = sub; b.appendChild(s); }
+  b.onclick = () => { fn(); buzz(); buildSheet(); }; return b;
+}
+function lbl(t) { const d = mk('div', 'lbl'); d.textContent = t; return d; }
+function slider(name, min, max, val, fn) {
+  const l = mk('label', 'slider'); const s = mk('span'); s.textContent = name; const i = mk('input'); i.type = 'range'; i.min = min; i.max = max; i.value = val;
+  i.oninput = () => fn(+i.value); l.appendChild(s); l.appendChild(i); return l;
+}
+function shapeBox(w, h) { const s = mk('div', 'shape'); const k = 30 / Math.max(w, h); s.style.width = w * k + 'px'; s.style.height = h * k + 'px'; return s; }
+const LAYOUT_ICONS = {
+  random: '<svg viewBox="0 0 52 52" fill="currentColor"><rect x="4" y="4" width="20" height="44" rx="3"/><rect x="27" y="4" width="21" height="18" rx="3"/><rect x="27" y="25" width="9" height="23" rx="3"/><rect x="39" y="25" width="9" height="23" rx="3"/></svg>',
+  even: '<svg viewBox="0 0 52 52" fill="currentColor"><rect x="4" y="4" width="20" height="20" rx="3"/><rect x="28" y="4" width="20" height="20" rx="3"/><rect x="4" y="28" width="20" height="20" rx="3"/><rect x="28" y="28" width="20" height="20" rx="3"/></svg>',
+  straight: '<svg viewBox="0 0 52 52" fill="currentColor"><rect x="4" y="4" width="26" height="20" rx="3"/><rect x="33" y="4" width="15" height="20" rx="3"/><rect x="4" y="28" width="13" height="20" rx="3"/><rect x="20" y="28" width="28" height="20" rx="3"/></svg>'
+};
+const SHEETS = {
+  slides(B) {
+    const need = S.mode === 'slides' ? slidePlan().groups.length : 2;
+    B.appendChild(lbl('Number of slides'));
+    const r = mk('div', 'hrow');
+    for (let n = 2; n <= 10; n++) { const b = optBtn(String(n), null, S.slides === n, () => { if (n < need) { note('Your picks need at least ' + need + ' slides'); } S.slides = Math.max(n, need); buildTree(); drawBoard(); refreshPickBar(); }); if (n < need) b.style.opacity = .45; r.appendChild(b); }
+    B.appendChild(r);
+    B.appendChild(lbl('Slide shape'));
+    const r2 = mk('div', 'hrow');
+    SHAPES.forEach(s => r2.appendChild(optBtn(s[0], s[3], S.shape === s[0], () => { S.shape = s[0]; S.view = { z: 1, x: 0, y: 0 }; buildTree(); drawBoard(); }, shapeBox(s[1], s[2]))));
+    B.appendChild(r2);
+    const p = mk('div', 'qline'); const pb = mk('button', 'pill', 'Swipe preview'); pb.onclick = () => openCarousel(); p.appendChild(pb); B.appendChild(p);
+    const n2 = mk('div', 'hint2'); n2.textContent = 'Each video gets a whole slide. Photos stay in the order you picked them and flow across the other slides.'; B.appendChild(n2);
+  },
+  layout(B) {
+    const r = mk('div', 'hrow'); r.style.justifyContent = 'center';
+    LAYOUTS.forEach(l => { const ic = mk('span', null, LAYOUT_ICONS[l[0]]); r.appendChild(optBtn(l[1], l[2], S.layout === l[0], () => { S.layout = l[0]; buildTree(); drawBoard(); }, ic)); });
+    B.appendChild(r);
+    const n = mk('div', 'hint2'); n.textContent = S.mode === 'slides' ? 'Shuffle gives new layouts and never changes the order.' : 'Shuffle mixes the photos into a new layout.'; B.appendChild(n);
+  },
+  ratio(B) {
+    const r = mk('div', 'hrow');
+    RATIOS.forEach(x => r.appendChild(optBtn(x[0], x[3], S.ratio === x[0], () => { S.ratio = x[0]; buildTree(); drawBoard(); }, shapeBox(x[1], x[2]))));
+    B.appendChild(r);
+  },
+  borders(B) {
+    B.appendChild(slider('Spacing', 0, 60, S.gap, v => { S.gap = v; drawBoard(); }));
+    B.appendChild(slider('Corners', 0, 80, S.radius, v => { S.radius = v; drawBoard(); }));
+  },
+  bg(B) {
+    const r = mk('div', 'dots');
+    BGS.forEach(c => { const d = mk('button', 'dot' + (S.bg === c ? ' on' : '')); d.style.background = c; d.onclick = () => { S.bg = c; drawBoard(); buildSheet(); }; r.appendChild(d); });
+    B.appendChild(r);
+    if (!S.gap) { const n = mk('div', 'hint2'); n.textContent = 'Add some spacing in Borders to see the background between photos.'; B.appendChild(n); }
+  },
+  swap(B) {
+    const n = mk('div', 'hint2');
+    n.textContent = swapPick < 0 ? 'Tap the photo or video you want to move.' : 'Now tap where it should go. Tap it again to cancel.';
+    B.appendChild(n);
+    const m = mk('div', 'hint2'); m.textContent = S.mode === 'slides' ? 'Frames stay the same. Swapping a photo with a video rearranges the slides, since a video fills a whole slide.' : 'Frames stay the same; only what\'s inside them switches.'; B.appendChild(m);
+    swapLook();
+  },
+  sound(B) {
+    const r = mk('div', 'sounds');
+    S.items.forEach(it => {
+      if (it.kind !== 'vid') return; const b = mk('button', it.sound ? 'on' : ''); const pv = it.pv && it.pv.src; if (pv) b.style.backgroundImage = `url("${pv}")`;
+      b.innerHTML = `<span>${it.sound ? '🔊' : '🔇'}</span>`; b.onclick = () => { it.sound = !it.sound; syncSound(it); buildSheet(); }; r.appendChild(b);
+    });
+    B.appendChild(r);
+    const n = mk('div', 'hint2'); n.textContent = 'Videos with sound on are mixed into the saved video.'; B.appendChild(n);
+  },
+  quality(B) {
+    const slides = S.mode === 'slides';
+    const q1 = mk('div', 'qline'); q1.appendChild(Object.assign(mk('span'), { textContent: slides ? 'Photo slides' : 'Photo' }));
+    PHOTO_Q.forEach(q => { const b = mk('button', 'pill soft' + (S.pq === q.v ? ' on' : '')); b.innerHTML = (slides ? q.slide + ' px' : q.name) + '<small>' + (slides ? q.name + ' · ' + q.sub : q.sub) + '</small>'; b.onclick = () => { S.pq = q.v; buildSheet(); }; q1.appendChild(b); });
+    B.appendChild(q1);
+    const q2 = mk('div', 'qline'); q2.appendChild(Object.assign(mk('span'), { textContent: slides ? 'Video slides' : 'Video' }));
+    VIDEO_Q.forEach(q => { const b = mk('button', 'pill soft' + (S.vq === q.v ? ' on' : '')); b.innerHTML = (slides ? (q.v === 2160 ? 2160 : q.v) + ' px' : q.name) + '<small>' + (slides ? q.name : '') + (slides ? ' · ' : '') + q.sub + '</small>'; b.onclick = () => { S.vq = q.v; buildSheet(); }; q2.appendChild(b); });
+    B.appendChild(q2);
+    const n = mk('div', 'hint2');
+    n.textContent = (slides ? 'Each slide saves as its own file, in order, into the SCRLAJ album. ' : '') + 'Videos save as 1080p MP4 (H.264, 30 fps, AAC sound) that plays on every phone.' + (HOST ? '' : ' On iPhone and the web, video slides save as still pictures.');
+    B.appendChild(n);
+  },
+  text(B) { buildTextSheet(B); }
+};
+
+/* ---------- text tools ---------- */
+const TDEF = { font: 'classic', color: '#FFFFFF', style: 'plain', size: 8, boxAuto: true, boxColor: '#000000' };
+function curText() { return S.sel >= 0 ? S.texts[S.sel] : null; }
+function slideInView() {
+  if (S.mode !== 'slides') return -1;
+  if (S.view.z <= 1.01) return 0;
+  const r = $('#stage').getBoundingClientRect(); const p = toLogical(r.left + r.width / 2, r.top + r.height / 2);
+  return clamp(Math.floor(p.x / LOGICAL), 0, S.slides - 1);
+}
+function addText(str) {
+  const { W } = canvasSize(); const s = slideInView();
+  const t = Object.assign({}, TDEF, { text: str, x: s >= 0 ? (s + 0.5) * LOGICAL / W : 0.5, y: 0.5 });
+  S.texts.push(t); S.sel = S.texts.length - 1; refreshAuto(t); drawTexts(); return t;
+}
+function setT(k, v) { const t = curText(); TDEF[k] = v; if (t) { t[k] = v; if (k !== 'boxColor') refreshAuto(t); drawTexts(); } }
+function syncSwapSheet() { if (sheetName === 'swap') buildSheet(); }
+function syncTextSheet() { if (sheetName === 'text') buildSheet(); }
+function buildTextSheet(B) {
+  const t = curText(); const src = t || TDEF;
+  const row = mk('div', 'tedit'); const ta = mk('textarea'); ta.placeholder = 'Type your text (Enter for a new line)'; ta.value = t ? t.text : '';
+  const add = mk('button', 'pill', t ? '+ New' : 'Add');
+  ta.oninput = () => { const c = curText(); if (c) { c.text = ta.value || ' '; refreshAuto(c); drawTexts(); refreshFontPreviews(); } };
+  add.onclick = () => {
+    if (curText()) { S.sel = -1; drawTexts(); buildSheet(); setTimeout(() => $('#sheetBody textarea').focus(), 50); return; }
+    const v = ta.value.trim(); if (!v) { ta.focus(); note('Type something first'); return; }
+    addText(ta.value.replace(/\s+$/, '')); buildSheet(); buzz();
+  };
+  row.appendChild(ta); row.appendChild(add); B.appendChild(row);
+  const st = mk('div', 'styles');
+  STYLES.forEach(s => { const b = mk('button', 'pill soft' + (src.style === s[0] ? ' on' : ''), s[1]); b.onclick = () => { setT('style', s[0]); buildSheet(); }; st.appendChild(b); });
+  B.appendChild(st);
+  B.appendChild(lbl('Font'));
+  const fr = mk('div', 'fonts');
+  FONTS.forEach(f => {
+    const b = mk('button', 'fnt' + (src.font === f.id ? ' on' : '')); const pb = mk('b'); pb.style.fontFamily = f.fam; pb.style.fontWeight = f.w; pb.dataset.prev = '1';
+    pb.textContent = 'Scrlaj 123'; const sm = mk('small'); sm.textContent = f.name; b.appendChild(pb); b.appendChild(sm);
+    b.onclick = () => { setT('font', f.id); buildSheet(); }; fr.appendChild(b);
+  });
+  B.appendChild(fr); requestAnimationFrame(fitFontPreviews); if (document.fonts) document.fonts.ready.then(fitFontPreviews); setTimeout(fitFontPreviews, 300); setTimeout(fitFontPreviews, 1200);
+  B.appendChild(lbl('Text colour'));
+  const bgUrl = behindUrl(t);
+  const g1 = mk('div', 'swatches');
+  PALETTE.forEach(c => {
+    const look = Object.assign({}, src, { color: c }); if (look.boxAuto !== false) look.autoColor = autoPick(look, t);
+    g1.appendChild(swatch(look, bgUrl, src.color.toUpperCase() === c, () => { setT('color', c); buildSheet(); }));
+  });
+  B.appendChild(g1);
+  if (src.style !== 'plain') {
+    B.appendChild(lbl(src.style === 'box' ? 'Box colour' : 'Border colour'));
+    const g2 = mk('div', 'swatches');
+    const autoLook = Object.assign({}, src, { boxAuto: true, autoColor: autoPick(src, t) });
+    const a = swatch(autoLook, bgUrl, src.boxAuto !== false, () => { setT('boxAuto', true); buildSheet(); }); a.classList.add('auto'); g2.appendChild(a);
+    PALETTE.forEach(c => {
+      const look = Object.assign({}, src, { boxAuto: false, boxColor: c });
+      g2.appendChild(swatch(look, bgUrl, src.boxAuto === false && src.boxColor.toUpperCase() === c, () => { const x = curText(); TDEF.boxAuto = false; TDEF.boxColor = c; if (x) { x.boxAuto = false; x.boxColor = c; drawTexts(); } buildSheet(); }));
+    });
+    B.appendChild(g2);
+  }
+  B.appendChild(slider('Size', 2, 45, Math.round(src.size), v => setT('size', v)));
+  if (t) B.appendChild(slider('Rotate', 0, 360, Math.round(t.rot || 0), v => { const x = curText(); if (!x) return; for (const q of [0, 90, 180, 270, 360]) if (Math.abs(v - q) <= 3) v = q; x.rot = v % 360; drawTexts(); }));
+  if (t) { const d = mk('div', 'qline'); const del = mk('button', 'pill danger', 'Delete this text'); del.onclick = () => { S.texts.splice(S.sel, 1); S.sel = -1; drawTexts(); buildSheet(); }; d.appendChild(del); B.appendChild(d); }
+  else { const n = mk('div', 'hint2'); n.textContent = 'Tip: drag text anywhere (even across slides). Pull the corner dot or pinch to resize. Tap a text twice to edit it.'; B.appendChild(n); }
+  if (!t && !S.texts.length) { const x = $('#sheetBody textarea'); if (x && sheetName === 'text') try { x.focus({ preventScroll: true }); } catch (e) { x.focus(); } }
+}
+function previewWord() { const t = curText(); const s = t ? t.text.split('\n')[0].trim() : ''; return s ? (s.length > 12 ? s.slice(0, 11) + '…' : s) : 'Aa'; }
+function refreshFontPreviews() { }
+/* font buttons always preview "Scrlaj 123", shrunk until it fits inside its button */
+function fitFontPreviews() {
+  $$('#sheetBody .fnt b').forEach(b => {
+    const box = b.parentNode; const cs = getComputedStyle(box);
+    const room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 8; if (room <= 0) return;
+    let px = 18; b.style.fontSize = px + 'px';
+    while (px > 9 && b.getBoundingClientRect().width > room) { px -= 0.5; b.style.fontSize = px + 'px'; }
+  });
+}
+function swatch(look, bgUrl, on, fn) {
+  const b = mk('button', 'sw' + (on ? ' on' : '')); if (bgUrl) b.style.backgroundImage = `url("${bgUrl}")`; else b.style.background = S.bg;
+  const s = mk('span'); s.textContent = 'Aa'; styleTextEl(s, look, 17); s.style.fontSize = '17px';
+  b.appendChild(s); b.onclick = fn; return b;
+}
+
+/* ---------- colour maths + AUTO box/border colour ---------- */
+function rgbOf(hex) { const h = hex.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; }
+function lum(c) { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); }
+function contrast(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+function sat(c) { const mx = Math.max(...c), mn = Math.min(...c); return mx ? (mx - mn) / mx : 0; }
+function autoPick(t, real) {
+  const bg = behindColor(real || t); const tc = rgbOf(t.color); let best = PALETTE[1], bs = -1e9;
+  PALETTE.forEach(hex => {
+    const c = rgbOf(hex); let s;
+    if (t.style === 'border') { s = 2 * Math.min(contrast(c, tc), 8) / 8 + 0.6 * Math.min(contrast(c, bg), 6) / 6 - 0.4 * sat(c); } // outline: stand apart from the letters first
+    else { const ct = contrast(c, tc); s = 2 * Math.min(ct, 7) / 7 + (ct < 4.5 ? -2 : 0) + 0.5 * Math.min(contrast(c, bg), 4) / 4 - 0.35 * sat(c); }
+    if (s > bs) { bs = s; best = hex; }
+  });
+  return best;
+}
+function refreshAuto(t) { if (t && t.boxAuto !== false && t.style !== 'plain') t.autoColor = autoPick(t, t); }
+// low resolution picture of the board (no text) used for colour sampling and swatch backgrounds
+let sampleC = null;
+function invalidateSample() { sampleC = null; }
+function sampleCanvas() {
+  if (sampleC) return sampleC;
+  const { W, H } = canvasSize(); const e = 360 / Math.max(W / Math.max(1, S.mode === 'slides' ? S.slides : 1), H);
+  const c = document.createElement('canvas'); c.width = Math.max(4, Math.round(W * e)); c.height = Math.max(4, Math.round(H * e));
+  const x = c.getContext('2d');
+  try { drawScene(x, { e, ox: 0, W, H, noText: true, src: it => previewSource(it) }); } catch (er) { hlog('sample draw ' + er); }
+  sampleC = { c, e, ok: true }; return sampleC;
+}
+function previewSource(it) {
+  if (it.kind === 'img') return it.media.complete && it.media.naturalWidth ? it.media : null;
+  if (!HOST && it.media.readyState >= 2) return it.media;
+  return it.pv && it.pv.complete && it.pv.naturalWidth ? it.pv : null;
+}
+function textRectLogical(t) {
+  const { W, H } = canvasSize(); const c = document.createElement('canvas').getContext('2d'); const m = measureText(c, t, t.size * 10);
+  return { x: t.x * W - m.w / 2, y: t.y * H - m.h / 2, w: m.w, h: m.h };
+}
+function behindColor(t) {
+  try {
+    if (!t || t.x == null) return rgbOf(S.bg);
+    const s = sampleCanvas(); const r = textRectLogical(t);
+    const x0 = clamp(Math.floor(r.x * s.e), 0, s.c.width - 1), y0 = clamp(Math.floor(r.y * s.e), 0, s.c.height - 1);
+    const w = clamp(Math.ceil(r.w * s.e), 1, s.c.width - x0), h = clamp(Math.ceil(r.h * s.e), 1, s.c.height - y0);
+    const d = s.c.getContext('2d').getImageData(x0, y0, w, h).data; let R = 0, Gg = 0, Bb = 0, n = 0;
+    for (let i = 0; i < d.length; i += 4) { R += d[i]; Gg += d[i + 1]; Bb += d[i + 2]; n++; }
+    return n ? [R / n, Gg / n, Bb / n] : rgbOf(S.bg);
+  } catch (e) { return [128, 128, 128]; }
+}
+function behindUrl(t) {
+  try {
+    const s = sampleCanvas(); const { W, H } = canvasSize(); const cx = (t ? t.x : (slideInView() >= 0 ? (slideInView() + 0.5) * LOGICAL / W : 0.5)) * W, cy = (t ? t.y : 0.5) * H;
+    const w = 260, h = 208; const c = document.createElement('canvas'); c.width = 90; c.height = 72;
+    c.getContext('2d').drawImage(s.c, (cx - w / 2) * s.e, (cy - h / 2) * s.e, w * s.e, h * s.e, 0, 0, 90, 72);
+    return c.toDataURL('image/jpeg', 0.8);
+  } catch (e) { return ''; }
+}
+
+$('#shuffleBtn').onclick = () => { randomize(); note(S.mode === 'slides' ? 'New layouts — slide order stays' : 'Shuffled'); };

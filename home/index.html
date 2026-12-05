@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SCRLAJ · Tell your story</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Playfair+Display:ital,wght@1,600&family=Pacifico&family=Bebas+Neue&family=Caveat:wght@700&family=Special+Elite&family=Permanent+Marker&family=Monoton&display=swap"
+    />
+    <link rel="stylesheet" href="hark.css" />
+    <link rel="stylesheet" href="hark-hero.css" />
+    <style>
+      :root {
+        --x-black: #0e0e0e;
+        --x-cream: #fff6e6;
+        --x-sand: #cdb088;
+        --x-pink: #ff8fd8;
+        --x-blue: #8fd8ff;
+        --x-lilac: #c8b8ff;
+        --x-lime: #d4ff6b;
+        --x-yellow: #ffe36b;
+        --x-bg: light-dark(#fff6e6, #1b1524);
+        --x-grid: light-dark(rgb(14 14 14 / 0.06), rgb(255 246 230 / 0.06));
+        --x-round: "Nunito", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+      }
+      html, body { overflow-x: clip; }
+      body {
+        background-color: var(--x-bg);
+        background-image:
+          linear-gradient(var(--x-grid) 1px, transparent 1px),
+          linear-gradient(90deg, var(--x-grid) 1px, transparent 1px);
+        background-size: 28px 28px;
+      }
+
+      /* panels */
+      .x-panel {
+        position: relative;
+        overflow: hidden;
+        padding: clamp(24px, 5vw, 56px);
+        border: 4px solid var(--x-black);
+        border-radius: var(--r-xl);
+        box-shadow: 8px 8px 0 var(--x-black);
+        color: var(--x-black);
+        font-family: var(--x-round);
+        font-weight: 600;
+        font-size: 17px;
+        line-height: 1.45;
+        background-color: var(--x-cream);
+        background-image:
+          linear-gradient(rgb(14 14 14 / 0.05) 1px, transparent 1px),
+          linear-gradient(90deg, rgb(14 14 14 / 0.05) 1px, transparent 1px),
+          var(--x-grad, linear-gradient(var(--x-cream), var(--x-cream)));
+        background-size: 24px 24px, 24px 24px, auto;
+      }
+      .x-g-hero { --x-grad: linear-gradient(135deg, var(--x-pink), var(--x-lilac) 50%, var(--x-blue)); }
+      .x-g-blue { --x-grad: linear-gradient(135deg, var(--x-blue), var(--x-lime)); }
+      .x-g-lilac { --x-grad: linear-gradient(135deg, var(--x-lilac), var(--x-pink)); }
+      .x-g-sun { --x-grad: linear-gradient(135deg, var(--x-yellow), var(--x-pink)); }
+      .x-g-lime { --x-grad: linear-gradient(135deg, var(--x-lime), var(--x-blue)); }
+      .x-g-dream { --x-grad: linear-gradient(135deg, var(--x-yellow), var(--x-lilac)); }
+      .x-g-cta { --x-grad: linear-gradient(135deg, var(--x-pink), var(--x-yellow) 55%, var(--x-lime)); }
+
+      .x-split {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 36px;
+        align-items: center;
+      }
+      @media (min-width: 900px) {
+        .x-split { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 48px; }
+        .x-split--flip > :first-child { order: 2; }
+      }
+      .x-copy > * + * { margin-top: 18px; }
+      .x-copy p { max-width: 52ch; }
+
+      /* type */
+      .x-h1, .x-h2 {
+        font-family: var(--x-round);
+        font-weight: 900;
+        line-height: 1.02;
+        letter-spacing: -0.01em;
+        color: var(--x-black);
+        text-wrap: balance;
+      }
+      .x-h1 { font-size: clamp(48px, 11vw, 96px); }
+      .x-h2 { font-size: clamp(34px, 6.5vw, 58px); }
+      .x-chrome {
+        color: var(--x-black);
+        text-shadow: 3px 3px 0 #fff, 6px 6px 0 var(--x-lilac), 9px 9px 0 var(--x-black);
+      }
+      .x-pop { text-shadow: 4px 4px 0 #fff; }
+      .x-lead { font-size: clamp(18px, 2.2vw, 22px); font-weight: 800; line-height: 1.35; }
+      .x-small { font-size: 14px; font-weight: 700; opacity: 0.85; }
+
+      /* wordmark */
+      .x-brand { display: flex; align-items: center; gap: 14px; }
+      .x-brand img {
+        width: 64px; height: 64px;
+        border-radius: 18px;
+        border: 4px solid var(--x-black);
+        box-shadow: 4px 4px 0 var(--x-black);
+        transform: rotate(-4deg);
+      }
+      .x-word { font-family: var(--x-round); font-weight: 900; font-size: 34px; letter-spacing: 0.02em; line-height: 1; }
+      .x-word b { color: var(--x-black); font-weight: 900; }
+      .x-word span { color: var(--x-sand); background: var(--x-black); padding: 2px 8px 3px; margin-left: 2px; border-radius: 12px; display: inline-block; transform: rotate(-3deg); }
+
+      /* stickers */
+      .x-stk {
+        display: inline-block;
+        padding: 7px 16px;
+        border: 5px solid var(--x-black);
+        border-radius: var(--r-pill);
+        background: var(--c, var(--x-yellow));
+        color: var(--x-black);
+        font-family: var(--x-round);
+        font-weight: 900;
+        font-size: 16px;
+        line-height: 1.2;
+        white-space: nowrap;
+        box-shadow: 4px 4px 0 var(--x-black);
+        transform: rotate(var(--r, -3deg));
+      }
+      .x-stks { display: flex; flex-wrap: wrap; gap: 14px 12px; padding: 4px 6px 8px 0; }
+      .x-stks .x-stk { white-space: normal; }
+
+      /* buttons */
+      .x-btns { display: flex; flex-wrap: wrap; gap: 14px; }
+      .x-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 56px;
+        padding: 12px 22px;
+        border: 4px solid var(--x-black);
+        border-radius: var(--r-pill);
+        background: var(--x-black);
+        color: #fff;
+        font-family: var(--x-round);
+        font-weight: 900;
+        font-size: 18px;
+        text-decoration: none;
+        box-shadow: 5px 5px 0 var(--x-black);
+        transition: transform var(--dur-quick) var(--ease-out), box-shadow var(--dur-quick) var(--ease-out);
+      }
+      .x-btn--light { background: #fff; color: var(--x-black); }
+      .x-btn:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--x-black); }
+      .x-btn:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--x-black); }
+      .x-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+      .x-btn svg { flex: none; }
+      @media (max-width: 599px) { .x-btn { width: 100%; justify-content: center; } }
+
+      /* phones and polaroids */
+      .x-phone {
+        width: min(240px, 60vw);
+        padding: 8px;
+        background: var(--x-black);
+        border-radius: 40px;
+        box-shadow: 8px 8px 0 rgb(14 14 14 / 0.35);
+        transform: rotate(var(--r, 0deg));
+      }
+      .x-phone img { display: block; width: 100%; aspect-ratio: 390 / 844; object-fit: cover; border-radius: 32px; }
+      .x-stage { position: relative; display: grid; justify-items: center; padding: 28px 0 20px; }
+      .x-stage--two { grid-template-columns: 1fr 1fr; gap: 0; max-width: 460px; margin-inline: auto; width: 100%; }
+      .x-stage--two .x-phone { width: 100%; max-width: 210px; }
+      .x-stage--two .x-phone:first-child { justify-self: end; margin-right: -6px; }
+      .x-stage--two .x-phone:last-of-type { justify-self: start; margin-top: 48px; position: relative; z-index: 1; }
+      .x-pola {
+        position: absolute;
+        z-index: 2;
+        width: clamp(96px, 26vw, 140px);
+        padding: 7px 7px 24px;
+        background: #fff;
+        border: 4px solid var(--x-black);
+        box-shadow: 5px 5px 0 var(--x-black);
+        transform: rotate(var(--r, 6deg));
+      }
+      .x-pola img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+
+      /* hero */
+      .x-hero-stage { position: relative; width: min(400px, 100%); margin-inline: auto; display: grid; padding: 12px 0 28px; }
+      .x-hero-stage .x-phone { grid-area: 1 / 1; }
+      .x-hero-stage .x-back { justify-self: start; width: 50%; --r: -9deg; margin-top: 30px; }
+      .x-hero-stage .x-front { justify-self: end; width: 58%; --r: 4deg; margin-right: 4%; margin-top: 8px; position: relative; z-index: 1; }
+      .x-float { position: absolute; z-index: 3; }
+      .x-hero-stage .x-stk { font-size: clamp(13px, 3.6vw, 16px); padding: 6px 13px; }
+
+      /* deco */
+      .x-spark { position: absolute; z-index: 3; width: var(--s, 28px); height: var(--s, 28px); color: var(--c, #fff); pointer-events: none; }
+      .x-spark path { fill: currentColor; stroke: var(--x-black); stroke-width: 1.6; stroke-linejoin: round; }
+      .x-smiley { position: absolute; z-index: 3; width: var(--s, 72px); height: var(--s, 72px); transform: rotate(var(--r, -12deg)); pointer-events: none; }
+      @media (prefers-reduced-motion: no-preference) {
+        .x-bob { animation: x-bob 3.6s ease-in-out infinite; }
+        .x-twinkle { animation: x-twinkle 2.4s ease-in-out infinite; }
+        @keyframes x-bob { 50% { translate: 0 -6px; } }
+        @keyframes x-twinkle { 50% { scale: 0.7; } }
+      }
+
+      /* feature list */
+      .x-list { list-style: none; display: grid; gap: 10px; padding: 0; }
+      .x-list li { display: flex; gap: 10px; align-items: flex-start; }
+      .x-list li::before {
+        content: "✦";
+        flex: none;
+        width: 26px; height: 26px;
+        display: grid; place-items: center;
+        border: 3px solid var(--x-black);
+        border-radius: 50%;
+        background: #fff;
+        font-size: 13px;
+        line-height: 1;
+        margin-top: 1px;
+      }
+      .x-note {
+        display: inline-block;
+        padding: 12px 18px;
+        background: #fff;
+        border: 4px solid var(--x-black);
+        border-radius: var(--r-l);
+        box-shadow: 5px 5px 0 var(--x-black);
+        font-weight: 800;
+        transform: rotate(-1deg);
+      }
+      .x-big { display: block; font-weight: 900; font-size: clamp(36px, 6vw, 48px); line-height: 1; }
+
+      /* text styles + fonts */
+      .x-styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+      .x-style {
+        display: grid; gap: 10px; justify-items: center; text-align: center;
+        padding: 14px 8px;
+        background: #fff;
+        border: 4px solid var(--x-black);
+        border-radius: var(--r-m);
+        box-shadow: 4px 4px 0 var(--x-black);
+        font-size: 14px; font-weight: 800;
+      }
+      .x-sample { font-family: var(--x-round); font-weight: 900; font-size: 24px; line-height: 1.1; padding: 2px 8px; }
+      .x-sample--box { background: var(--x-black); color: #fff; border-radius: 8px; }
+      .x-sample--border { color: var(--x-black); -webkit-text-stroke: 6px var(--x-pink); paint-order: stroke fill; }
+      .x-fonts .x-stk { font-weight: 400; font-size: 18px; }
+      .x-swatches { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; max-width: 360px; }
+      .x-swatches i { aspect-ratio: 1; border: 2.5px solid var(--x-black); border-radius: 50%; }
+
+      /* tools grid */
+      .x-tools { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 22px 18px; }
+      .x-tool {
+        padding: 18px 18px 20px;
+        background: var(--c, #fff);
+        border: 5px solid var(--x-black);
+        border-radius: var(--r-l);
+        box-shadow: 6px 6px 0 var(--x-black);
+        transform: rotate(var(--r, -1deg));
+      }
+      .x-tool h3 { font-family: var(--x-round); font-weight: 900; font-size: 24px; line-height: 1.1; margin-bottom: 6px; }
+      .x-tool p { font-size: 15px; font-weight: 700; line-height: 1.4; }
+
+      /* platform cards */
+      .x-plats { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+      @media (min-width: 761px) { .x-plats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      .x-plat {
+        display: flex; flex-direction: column; gap: 16px;
+        padding: clamp(20px, 3vw, 32px);
+        background: #fff;
+        border: 5px solid var(--x-black);
+        border-radius: var(--r-xl);
+        box-shadow: 7px 7px 0 var(--x-black);
+      }
+      .x-plat h3 { font-family: var(--x-round); font-weight: 900; font-size: 32px; line-height: 1; }
+      .x-plat .x-btns { margin-top: auto; }
+      .x-plat .x-list li::before { background: var(--c, var(--x-lime)); }
+
+      /* how */
+      .x-how { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; counter-reset: how; }
+      @media (min-width: 761px) { .x-how { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+      .x-how li {
+        display: flex; align-items: center; gap: 16px;
+        padding: 18px;
+        background: #fff;
+        border: 5px solid var(--x-black);
+        border-radius: var(--r-l);
+        box-shadow: 6px 6px 0 var(--x-black);
+        font-weight: 900; font-size: 20px; line-height: 1.2;
+        transform: rotate(var(--r, 0deg));
+      }
+      .x-how li::before {
+        counter-increment: how;
+        content: counter(how);
+        flex: none;
+        width: 58px; height: 58px;
+        display: grid; place-items: center;
+        border: 4px solid var(--x-black);
+        border-radius: 50%;
+        background: var(--c, var(--x-pink));
+        font-size: 30px;
+        box-shadow: 3px 3px 0 var(--x-black);
+      }
+
+      .x-center { text-align: center; display: grid; justify-items: center; gap: 22px; }
+      .x-center .x-btns { justify-content: center; }
+      @media (max-width: 599px) { .x-panel { box-shadow: 5px 5px 0 var(--x-black); border-radius: var(--r-l); } }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <symbol id="spark" viewBox="0 0 24 24"><path d="M12 1C13 8.5 15.5 11 23 12C15.5 13 13 15.5 12 23C11 15.5 8.5 13 1 12C8.5 11 11 8.5 12 1Z" /></symbol>
+        <symbol id="smile" viewBox="0 0 80 80">
+          <circle cx="40" cy="40" r="35" fill="#FFE36B" stroke="#0E0E0E" stroke-width="5" />
+          <ellipse cx="29" cy="32" rx="4.5" ry="7.5" fill="#0E0E0E" />
+          <ellipse cx="51" cy="32" rx="4.5" ry="7.5" fill="#0E0E0E" />
+          <path d="M22 47C27 59 53 59 58 47" fill="none" stroke="#0E0E0E" stroke-width="5" stroke-linecap="round" />
+        </symbol>
+        <symbol id="i-android" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3h2ZM5 19h14v2H5v-2Z" /></symbol>
+        <symbol id="i-phone" viewBox="0 0 24 24"><path fill="currentColor" d="M8 1h8a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Zm0 3v15h8V4H8Zm3 16.2h2v1.4h-2v-1.4Z" /></symbol>
+      </defs>
+    </svg>
+    <div class="page" id="top">
+      <header class="nav glass" data-auto></header>
+      <main class="main">
+        <!-- HERO -->
+        <section class="x-panel x-g-hero" aria-label="SCRLAJ">
+          <svg class="x-spark x-twinkle" style="top:18px;right:22px;--s:34px" aria-hidden="true"><use href="#spark" /></svg>
+          <svg class="x-spark x-twinkle" style="bottom:22px;left:46%;--s:22px;--c:var(--x-yellow)" aria-hidden="true"><use href="#spark" /></svg>
+          <div class="x-split">
+            <div class="x-copy">
+              <div class="x-brand">
+                <img src="icon-512.png" alt="SCRLAJ app icon" />
+                <p class="x-word"><b>SCR</b><span>LAJ</span></p>
+              </div>
+              <h1 class="x-h1 x-chrome">Tell your story</h1>
+              <p class="x-lead">Photos and videos, as one cute collage or seamless slides. Free on Android and iPhone.</p>
+              <div class="x-btns">
+                <a class="x-btn" href="https://halezaee.github.io/scrlaj/scrlaj.apk"><svg width="22" height="22" aria-hidden="true"><use href="#i-android" /></svg>Get it for Android</a>
+                <a class="x-btn x-btn--light" href="https://halezaee.github.io/scrlaj/" target="_blank" rel="noopener"><svg width="22" height="22" aria-hidden="true"><use href="#i-phone" /></svg>Use it on iPhone</a>
+              </div>
+              <p class="x-small">Android: APK download. iPhone: opens the web app, then Safari › Share › Add to Home Screen.</p>
+            </div>
+            <div class="x-hero-stage">
+              <div class="x-phone x-back"><img src="02_collage_pick.jpg" alt="Picking photos with a live collage preview" /></div>
+              <div class="x-phone x-front"><img src="01_start.jpg" alt="SCRLAJ start screen: Tell your story" /></div>
+              <span class="x-float x-bob" style="top:2%;left:0"><span class="x-stk" style="--c:var(--x-yellow);--r:-6deg">photos + videos ✦</span></span>
+              <span class="x-float x-bob" style="top:46%;right:0;animation-delay:-1.2s"><span class="x-stk" style="--c:var(--x-lime);--r:5deg">one cute collage</span></span>
+              <span class="x-float x-bob" style="bottom:4%;left:2%;animation-delay:-2.4s"><span class="x-stk" style="--c:#fff;--r:-3deg">seamless slides</span></span>
+              <svg class="x-smiley" style="top:24%;left:-2px;--s:58px" aria-hidden="true"><use href="#smile" /></svg>
+            </div>
+          </div>
+        </section>
+        <!-- COLLAGE -->
+        <section class="section" id="collage" data-nav="Collage">
+          <div class="x-panel x-g-blue">
+            <svg class="x-spark x-twinkle" style="top:20px;left:46%;--s:30px" aria-hidden="true"><use href="#spark" /></svg>
+            <div class="x-split">
+              <div class="x-copy">
+                <span class="x-stk" style="--c:var(--x-pink);--r:-4deg">photo collage</span>
+                <h2 class="x-h2 x-pop">Collage everything</h2>
+                <p class="x-lead">Lots of photos and videos together, in one picture or one video.</p>
+                <ul class="x-list">
+                  <li>Drag a line to resize tiles</li>
+                  <li>Drag to move inside a tile, pinch to zoom</li>
+                  <li>Shuffle for a new layout anytime</li>
+                </ul>
+                <div class="x-stks">
+                  <span class="x-stk" style="--c:#fff;--r:-3deg">layouts</span>
+                  <span class="x-stk" style="--c:var(--x-yellow);--r:4deg">ratios</span>
+                  <span class="x-stk" style="--c:var(--x-lilac);--r:-2deg">borders</span>
+                  <span class="x-stk" style="--c:var(--x-pink);--r:5deg">backdrops</span>
+                </div>
+                <p class="x-note">🎬 Videos keep moving and save as an <strong>HD 1080p video</strong>.</p>
+              </div>
+              <div class="x-stage">
+                <div class="x-phone" style="--r:-4deg"><img src="06_collage_text.jpg" alt="Collage editor with text on top" /></div>
+                <figure class="x-pola" style="top:6px;right:0;--r:8deg" aria-hidden="true"><img src="s_friends.jpg" alt="" /></figure>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDES -->
+        <section class="section" id="slides" data-nav="Slides">
+          <div class="x-panel x-g-lilac">
+            <svg class="x-smiley x-bob" style="top:16px;right:18px;--s:60px;--r:14deg" aria-hidden="true"><use href="#smile" /></svg>
+            <div class="x-split x-split--flip">
+              <div class="x-copy">
+                <span class="x-stk" style="--c:var(--x-lime);--r:3deg">seamless slides</span>
+                <h2 class="x-h2 x-pop">One big picture, swipe across</h2>
+                <p class="x-lead">One seamless picture spread over 2 to 10 swipeable slides.</p>
+                <ul class="x-list">
+                  <li>Photos flow across the lines between slides</li>
+                  <li>Each video gets a slide of its own</li>
+                  <li>Everything follows the order you picked</li>
+                </ul>
+                <p class="x-note"><span class="x-big">2–10</span> slides, saved in order, so slide 1 lands first in your gallery.</p>
+              </div>
+              <div class="x-stage x-stage--two">
+                <div class="x-phone" style="--r:-6deg"><img src="07_slides_pick.jpg" alt="Seamless slides preview while picking photos" /></div>
+                <div class="x-phone" style="--r:5deg"><img src="08_slides_edit.jpg" alt="Slides editor" /></div>
+                <figure class="x-pola" style="bottom:0;left:0;--r:-8deg;width:clamp(90px,22vw,120px)" aria-hidden="true"><img src="s_sunset.jpg" alt="" /></figure>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TEXT -->
+        <section class="section" id="text" data-nav="Text">
+          <div class="x-panel x-g-sun">
+            <svg class="x-spark x-twinkle" style="bottom:20px;right:24px;--s:32px;--c:var(--x-lime)" aria-hidden="true"><use href="#spark" /></svg>
+            <div class="x-split">
+              <div class="x-copy">
+                <span class="x-stk" style="--c:var(--x-blue);--r:-5deg">text</span>
+                <h2 class="x-h2 x-pop">Say it your way</h2>
+                <p class="x-lead">Add, edit, move and resize text.</p>
+                <div class="x-styles">
+                  <div class="x-style"><span class="x-sample">Aa</span>Just text</div>
+                  <div class="x-style"><span class="x-sample x-sample--box">Aa</span>Text box</div>
+                  <div class="x-style"><span class="x-sample x-sample--border">Aa</span>Text border</div>
+                </div>
+                <p class="x-small">Text border puts an outline around the letters.</p>
+                <p><strong>9 fonts</strong></p>
+                <div class="x-stks x-fonts">
+                  <span class="x-stk" style="--c:#fff;--r:-3deg;font-family:Georgia,'Times New Roman',serif;font-weight:700">Classic</span>
+                  <span class="x-stk" style="--c:var(--x-lilac);--r:2deg;font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:600">Elegant</span>
+                  <span class="x-stk" style="--c:var(--x-pink);--r:-2deg;font-family:Pacifico,cursive">Script</span>
+                  <span class="x-stk" style="--c:var(--x-lime);--r:4deg;font-family:'Bebas Neue',Impact,sans-serif;font-size:21px;letter-spacing:.04em">Poster</span>
+                  <span class="x-stk" style="--c:var(--x-blue);--r:-4deg;font-family:Caveat,cursive;font-weight:700;font-size:22px">Handwritten</span>
+                  <span class="x-stk" style="--c:#fff;--r:3deg;font-family:'Special Elite','Courier New',monospace">Typewriter</span>
+                  <span class="x-stk" style="--c:var(--x-yellow);--r:-2deg;font-weight:900">Rounded</span>
+                  <span class="x-stk" style="--c:var(--x-pink);--r:5deg;font-family:'Permanent Marker',cursive">Marker</span>
+                  <span class="x-stk" style="--c:var(--x-lilac);--r:-3deg;font-family:Monoton,cursive;font-size:17px">Retro</span>
+                </div>
+                <p><strong>24 colours</strong>, with automatic contrast unless you pick one.</p>
+                <div class="x-swatches" aria-hidden="true">
+                  <i style="background:#0E0E0E"></i><i style="background:#fff"></i><i style="background:#CDB088"></i><i style="background:#FF8FD8"></i><i style="background:#FF4F9A"></i><i style="background:#E0245E"></i><i style="background:#FF6B4A"></i><i style="background:#FF9F1C"></i><i style="background:#FFE36B"></i><i style="background:#D4FF6B"></i><i style="background:#5BD66B"></i><i style="background:#1E8E5A"></i>
+                  <i style="background:#8FD8FF"></i><i style="background:#3BA7FF"></i><i style="background:#1D4ED8"></i><i style="background:#C8B8FF"></i><i style="background:#8B5CF6"></i><i style="background:#5B2A86"></i><i style="background:#FFD1E8"></i><i style="background:#FFF6E6"></i><i style="background:#B9F3E4"></i><i style="background:#2EC4B6"></i><i style="background:#8D6E63"></i><i style="background:#6B7280"></i>
+                </div>
+              </div>
+              <div class="x-stage">
+                <div class="x-phone" style="--r:4deg"><img src="04_text_sheet.jpg" alt="Text tool with nine fonts" /></div>
+                <figure class="x-pola" style="top:2px;left:0;--r:-7deg" aria-hidden="true"><img src="s_food.jpg" alt="" /></figure>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TOOLS -->
+        <section class="section" id="tools" data-nav="Tools">
+          <div class="x-panel">
+            <svg class="x-spark x-twinkle" style="top:22px;right:26px;--s:34px;--c:var(--x-pink)" aria-hidden="true"><use href="#spark" /></svg>
+            <div class="x-copy" style="margin-bottom:32px">
+              <span class="x-stk" style="--c:var(--x-yellow);--r:-3deg">more tools</span>
+              <h2 class="x-h2">Little tools, big fun</h2>
+            </div>
+            <div class="x-tools">
+              <div class="x-tool" style="--c:var(--x-pink);--r:-2deg"><h3>Swap</h3><p>Tap one, tap another, swapped. The frames stay put.</p></div>
+              <div class="x-tool" style="--c:var(--x-blue);--r:1.5deg"><h3>Shuffle</h3><p>A fresh layout with one tap, anytime.</p></div>
+              <div class="x-tool" style="--c:var(--x-lime);--r:-1deg"><h3>Borders</h3><p>Set the lines between your tiles.</p></div>
+              <div class="x-tool" style="--c:var(--x-lilac);--r:2deg"><h3>Backdrop</h3><p>Choose what shows behind your photos.</p></div>
+              <div class="x-tool" style="--c:var(--x-yellow);--r:-2deg"><h3>Ratio</h3><p>Shape it to fit where you're posting.</p></div>
+              <div class="x-tool" style="--c:#fff;--r:1deg"><h3>Sound on/off</h3><p>Per video, so only the clips you want are heard.</p></div>
+              <div class="x-tool" style="--c:var(--x-pink);--r:-1.5deg"><h3>HD quality</h3><p>Saves crisp, with video in HD 1080p.</p></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- INSTALL -->
+        <section class="section" id="install" data-nav="Install">
+          <div class="x-panel x-g-lime">
+            <figure class="x-pola" style="top:14px;right:14px;--r:9deg;width:clamp(80px,18vw,120px)" aria-hidden="true"><img src="s_girl.jpg" alt="" /></figure>
+            <div class="x-copy" style="margin-bottom:32px;padding-right:clamp(80px,18vw,130px)">
+              <span class="x-stk" style="--c:#fff;--r:-4deg">pick your phone</span>
+              <h2 class="x-h2 x-pop">Android or iPhone, both free</h2>
+            </div>
+            <div class="x-plats">
+              <article class="x-plat" style="--c:var(--x-lime)">
+                <h3>Android</h3>
+                <p class="x-lead">Install the app (APK).</p>
+                <ul class="x-list">
+                  <li>Picks straight from your gallery</li>
+                  <li>Saves to Gallery › SCRLAJ</li>
+                  <li>Full video with sound</li>
+                  <li>Updates itself automatically when you open it</li>
+                </ul>
+                <div class="x-btns">
+                  <a class="x-btn" href="https://halezaee.github.io/scrlaj/scrlaj.apk"><svg width="22" height="22" aria-hidden="true"><use href="#i-android" /></svg>Get it for Android</a>
+                </div>
+              </article>
+              <article class="x-plat" style="--c:var(--x-pink)">
+                <h3>iPhone</h3>
+                <p class="x-lead">Works in Safari, no App Store needed.</p>
+                <ul class="x-list">
+                  <li>Open the link, tap Share, then Add to Home Screen</li>
+                  <li>Saves through the share sheet to Photos</li>
+                  <li>Video export works; sound may not be included in saved videos on some iPhones</li>
+                </ul>
+                <div class="x-btns">
+                  <a class="x-btn" href="https://halezaee.github.io/scrlaj/" target="_blank" rel="noopener"><svg width="22" height="22" aria-hidden="true"><use href="#i-phone" /></svg>Use it on iPhone</a>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- HOW -->
+        <section class="section" id="how" data-nav="How">
+          <div class="x-panel x-g-dream">
+            <svg class="x-spark x-twinkle" style="top:20px;right:24px;--s:30px" aria-hidden="true"><use href="#spark" /></svg>
+            <div class="x-copy" style="margin-bottom:32px">
+              <span class="x-stk" style="--c:var(--x-blue);--r:3deg">how it works</span>
+              <h2 class="x-h2 x-pop">Three taps to cute</h2>
+            </div>
+            <ol class="x-how">
+              <li style="--c:var(--x-pink);--r:-2deg">Pick photos and videos</li>
+              <li style="--c:var(--x-lime);--r:1.5deg">Shuffle, swap, add text</li>
+              <li style="--c:var(--x-blue);--r:-1deg">Save and post anywhere</li>
+            </ol>
+          </div>
+        </section>
+
+        <!-- CTA -->
+        <section class="section" id="get" data-nav="Get it">
+          <div class="x-panel x-g-cta">
+            <svg class="x-smiley x-bob" style="top:18px;left:18px;--s:64px" aria-hidden="true"><use href="#smile" /></svg>
+            <svg class="x-spark x-twinkle" style="bottom:22px;right:26px;--s:38px" aria-hidden="true"><use href="#spark" /></svg>
+            <svg class="x-spark x-twinkle" style="top:30px;right:22%;--s:22px;--c:var(--x-lilac);animation-delay:-1s" aria-hidden="true"><use href="#spark" /></svg>
+            <div class="x-center" style="padding-block:40px 20px">
+              <h2 class="x-h2 x-chrome">Ready to make something cute?</h2>
+              <p class="x-lead">Free on Android and iPhone.</p>
+              <div class="x-btns">
+                <a class="x-btn" href="https://halezaee.github.io/scrlaj/scrlaj.apk"><svg width="22" height="22" aria-hidden="true"><use href="#i-android" /></svg>Get it for Android</a>
+                <a class="x-btn x-btn--light" href="https://halezaee.github.io/scrlaj/" target="_blank" rel="noopener"><svg width="22" height="22" aria-hidden="true"><use href="#i-phone" /></svg>Use it on iPhone</a>
+              </div>
+              <p class="x-small">Made in Kota Belud, Sabah.</p>
+            </div>
+          </div>
+        </section>
+      </main>
+      <footer class="foot">
+        <p class="x-brand" style="gap:10px"><img src="icon-512.png" alt="" style="width:36px;height:36px;border-width:3px;border-radius:10px;box-shadow:2px 2px 0 var(--x-black)" /><span><strong>SCRLAJ</strong> · made in Kota Belud, Sabah 🇲🇾 · free</span></p>
+        <nav aria-label="Back to sections" data-auto></nav>
+        <a class="badge" href="https://hark.com/" target="_blank" rel="noopener"
+          ><span class="hark-mark"></span><span>built by hark</span></a
+        >
+      </footer>
+    </div>
+    <script src="hark.js"></script>
+  </body>
+</html>

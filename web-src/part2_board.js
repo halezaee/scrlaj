@@ -1,0 +1,215 @@
+/* ---------- items ---------- */
+// it: {uid, kind:'img'|'vid', ar, crop, sound, key, nid, uri, view, full, poster, file, dur, tile, media, still}
+function makeItem(d) {
+  const it = Object.assign({ uid: uidSeq++, ar: 1, crop: { z: 1, x: 0, y: 0 }, sound: true, dur: 0 }, d);
+  const tile = mk('div', 'tile'); tile.dataset.uid = it.uid; it.tile = tile;
+  if (it.kind === 'img') {
+    const im = mk('img'); im.decoding = 'async'; im.draggable = false; it.media = im;
+    im.onload = () => { const a = im.naturalWidth / im.naturalHeight; if (a && Math.abs(a - it.ar) > 0.01) { it.ar = a; drawBoard(); } };
+    im.onerror = () => hlog('img load failed ' + it.view);
+    im.src = it.view; tile.appendChild(im);
+  } else {
+    const v = mk('video'); v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', ''); v.preload = 'auto';
+    it.media = v;
+    const pv = mk('img'); pv.className = 'pv'; pv.draggable = false; it.pv = pv; if (it.poster) pv.src = it.poster;
+    pv.onload = () => { const a = pv.naturalWidth / pv.naturalHeight; if (a && !it.arKnown && Math.abs(a - it.ar) > 0.01) { it.ar = a; drawBoard(); } };
+    tile.appendChild(pv); tile.appendChild(v);
+    v.addEventListener('loadedmetadata', () => { if (v.videoWidth) { it.ar = v.videoWidth / v.videoHeight; it.arKnown = true; } if (isFinite(v.duration)) it.dur = v.duration * 1000; drawBoard(); });
+    v.addEventListener('playing', () => tile.classList.add('playing'));
+    v.addEventListener('error', () => videoFailed(it));
+    const mark = mk('div', 'vmark', ICON.play); tile.appendChild(mark);
+    const b = mk('button', 'snd'); b.innerHTML = ICON.on; it.sndBtn = b;
+    b.addEventListener('pointerdown', e => e.stopPropagation());
+    b.addEventListener('click', e => { e.stopPropagation(); it.sound = !it.sound; syncSound(it); buzz(); note(it.sound ? 'Sound on for this video' : 'This video is muted'); });
+    tile.appendChild(b);
+  }
+  return it;
+}
+// iPhone plays only ONE unmuted video at a time and pauses the rest, so there only the first video
+// with sound on is heard in the preview; the others play muted so every video keeps moving.
+function soundLead() { return IOS ? S.items.find(it => it.kind === 'vid' && it.sound && !it.dead) : null; }
+function muteFor(it, lead) { return !it.sound || (IOS && it !== (lead === undefined ? soundLead() : lead)); }
+function syncSound(it) {
+  if (it.kind !== 'vid') return;
+  it.sndBtn.innerHTML = it.sound ? ICON.on : ICON.off; it.sndBtn.classList.toggle('off', !it.sound);
+  const lead = soundLead();
+  (IOS ? S.items.filter(x => x.kind === 'vid') : [it]).forEach(x => { const v = x.media; v.muted = muteFor(x, lead);
+    if (v.getAttribute('src') && !document.hidden && (v.paused || !v.muted)) v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); });
+  refreshPickBar();
+}
+function dropItem(it) {
+  try { if (it.kind === 'vid') { it.media.pause(); it.media.removeAttribute('src'); it.media.load(); } } catch (e) {}
+  if (it.tile && it.tile.parentNode) it.tile.remove();
+  if (it.ownUrls) it.ownUrls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
+}
+
+/* ---------- live videos: only a few decode at once ---------- */
+const LIVE_MAX = HOST ? 4 : 6;
+function videoSrc(it) { return it.cached || it.view || it.uri; }
+function videoFailed(it) {
+  const v = it.media; if (!v.getAttribute('src')) return;
+  hlog('video error ' + (v.error ? v.error.code : '?') + ' ' + videoSrc(it));
+  if (HOST && it.nid != null && !it.cached && !it.askedCache && HOST.cacheVideo) { it.askedCache = true; try { HOST.cacheVideo(String(it.nid)); } catch (e) {} return; }
+  it.dead = true; it.tile.classList.remove('playing');
+}
+window.sjCached = (id, url) => {
+  S.items.forEach(it => { if (it.kind === 'vid' && String(it.nid) === String(id)) { if (url) { it.cached = url; it.media.src = url; it.media.play().catch(() => {}); } else it.dead = true; } });
+};
+function scheduleVideos() {
+  let n = 0; const lead = soundLead();
+  S.items.forEach(it => {
+    if (it.kind !== 'vid') return;
+    const v = it.media; const want = n < LIVE_MAX && !it.dead && it.tile.isConnected; if (want) n++;
+    if (want) {
+      if (!v.getAttribute('src')) v.src = videoSrc(it);
+      v.muted = muteFor(it, lead);
+      if (v.paused && !document.hidden) v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+    } else if (v.getAttribute('src')) { v.pause(); v.removeAttribute('src'); try { v.load(); } catch (e) {} it.tile.classList.remove('playing'); }
+  });
+}
+function pauseAll() { S.items.forEach(it => { if (it.kind === 'vid') try { it.media.pause(); } catch (e) {} }); }
+window.sjPause = () => pauseAll();
+window.sjResume = () => { if (!busyNow) scheduleVideos(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseAll(); else if (!busyNow) scheduleVideos(); });
+
+/* ---------- board drawing ---------- */
+let K = 1; // display px per logical unit
+function isLand() { return window.matchMedia('(orientation:landscape) and (min-aspect-ratio:5/4)').matches; }
+function boardHost() { return onEdit ? $('#stage') : $('#preview'); }
+function fitBoard() {
+  const host = boardHost(); const moved = board.parentNode !== host; if (moved) host.appendChild(board);
+  fitBoard.from = null;
+  if (!moved && board.offsetWidth && fitBoard.lastTo && !(S.view && S.view.z > 1.001)) {
+    // where the preview is on screen right now, even if the page around it already moved
+    const cur = board.getBoundingClientRect(); board.style.transition = 'none'; board.style.transform = '';
+    const lay = board.getBoundingClientRect(), L = fitBoard.lastTo;
+    fitBoard.from = { left: L.left + (cur.left - lay.left), top: L.top + (cur.top - lay.top), width: cur.width };
+  }
+  const empty = !S.items.length; board.style.display = empty && !onEdit ? 'none' : ''; $('#placeholder').style.display = empty ? '' : 'none';
+  const { W, H } = canvasSize(); const pad = onEdit ? 12 : 16;
+  const fitPrev = !onEdit && !isLand();
+  const hw = Math.max(40, host.clientWidth - pad), hh = fitPrev ? Math.max(40, window.innerHeight * 0.4 - pad) : Math.max(40, host.clientHeight - pad - (onEdit && tipOn() ? 26 : 0));
+  const fitK = Math.min(hw / W, hh / H);
+  // while the keyboard is up, keep the preview the size it had before it opened
+  // while the keyboard is up the preview settles once to fit above the text panel, then holds that size
+  // while typing (it may only shrink, so it is never covered)
+  if (onEdit && kbOpen()) {
+    if (!fitBoard.kbK || fitBoard.kbW !== W || fitBoard.kbH !== H) { fitBoard.kbK = fitK; fitBoard.kbW = W; fitBoard.kbH = H; }
+    K = fitBoard.kbK = Math.min(fitBoard.kbK, fitK);
+  } else { fitBoard.kbK = 0; K = fitK; }
+  board.style.width = Math.round(W * K) + 'px'; board.style.height = Math.round(H * K) + 'px';
+  // portrait pick page: the preview box hugs the collage instead of a fixed 40% block
+  const pv = $('#preview'); pv.style.height = fitPrev && !empty ? Math.round(H * K + pad) + 'px' : '';
+  applyView();
+}
+function applyView() {
+  const v = S.view; if (!onEdit) { board.style.transform = ''; return; }
+  board.style.transform = v.z > 1.001 ? `translate(${v.x}px,${v.y}px) scale(${v.z})` : '';
+  $('#unzoom').classList.toggle('show', v.z > 1.01);
+}
+function drawBoard() {
+  fitBoard();
+  const { rects, W } = layoutRects(); drawBoard.last = rects;
+  board.style.background = S.bg; board.classList.toggle('empty', !S.items.length);
+  const keep = new Set();
+  const prev = drawBoard.anim ? new Map(S.items.filter(it => it.tile.parentNode === board).map(it => [it.tile, [it.tile.offsetLeft, it.tile.offsetTop, it.tile.offsetWidth, it.tile.offsetHeight]])) : null;
+  S.items.forEach((it, i) => {
+    const r = rects[i]; const t = it.tile; if (!r) { if (t.parentNode) t.remove(); return; }
+    keep.add(t); if (t.parentNode !== board) board.insertBefore(t, $('#guides'));
+    t.style.left = r.x * K + 'px'; t.style.top = r.y * K + 'px'; t.style.width = r.w * K + 'px'; t.style.height = r.h * K + 'px';
+    t.style.borderRadius = Math.min(S.radius, r.w / 2, r.h / 2) * K + 'px';
+    t.classList.toggle('tiny', r.w * K < 70 || r.h * K < 70);
+    const c = coverRect(r, it.ar, it.crop);
+    const set = m => { if (!m) return; m.style.left = (c.x - r.x) * K + 'px'; m.style.top = (c.y - r.y) * K + 'px'; m.style.width = c.w * K + 'px'; m.style.height = c.h * K + 'px'; };
+    set(it.media); set(it.pv);
+  });
+  Array.from(board.querySelectorAll('.tile')).forEach(t => { if (!keep.has(t)) t.remove(); });
+  // slide guides
+  const g = $('#guides'); g.innerHTML = '';
+  if (S.mode === 'slides') {
+    for (let s = 0; s < S.slides; s++) {
+      if (s > 0) { const i = mk('i'); i.style.left = (s * LOGICAL * K - 1) + 'px'; g.appendChild(i); }
+      const b = mk('b'); b.textContent = s + 1; b.style.left = ((s + 0.5) * LOGICAL * K) + 'px'; g.appendChild(b);
+    }
+  }
+  if (prev) flipTiles(prev);
+  drawTexts();
+  if (!(S.view && S.view.z > 1.001)) flipBoard(fitBoard.from); else fitBoard.lastTo = null; fitBoard.from = null;
+  scheduleVideos();
+  document.body.classList.toggle('novid', !S.items.some(it => it.kind === 'vid'));
+  invalidateSample();
+}
+/* smooth size changes: when the preview changes size or place, animate from where it was (FLIP) */
+function flipBoard(from) {
+  const to = board.getBoundingClientRect(); fitBoard.lastTo = { left: to.left, top: to.top, width: to.width };
+  if (!from || !to.width || !from.width) return;
+  const s = from.width / to.width, dx = from.left - to.left, dy = from.top - to.top;
+  if (Math.abs(1 - s) < 0.01 && Math.abs(dx) < 1.5 && Math.abs(dy) < 1.5) return;
+  if (Math.abs(dx) > window.innerWidth * 0.4 || Math.abs(dy) > window.innerHeight * 0.45 || s > 3 || s < 0.33) return; // page is sliding, not a resize
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  board.style.transition = 'none'; board.style.transformOrigin = '0 0';
+  board.style.transform = `translate(${dx}px,${dy}px) scale(${s})`;
+  void board.offsetWidth;
+  board.style.transition = 'transform .3s cubic-bezier(.22,.8,.24,1)'; board.style.transform = '';
+  clearTimeout(flipBoard.t); flipBoard.t = setTimeout(() => { board.style.transition = ''; board.style.transformOrigin = ''; applyView(); }, 330);
+}
+/* shuffle: each photo glides to its new place */
+function flipTiles(prev) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const moved = [];
+  prev.forEach((o, t) => {
+    if (!t.parentNode || !o[2] || !t.offsetWidth) return;
+    const sx = o[2] / t.offsetWidth, sy = o[3] / t.offsetHeight, dx = o[0] - t.offsetLeft, dy = o[1] - t.offsetTop;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(1 - sx) < .01 && Math.abs(1 - sy) < .01) return;
+    t.style.transition = 'none'; t.style.transformOrigin = '0 0'; t.style.transform = `translate(${dx}px,${dy}px) scale(${sx},${sy})`; moved.push(t);
+  });
+  if (!moved.length) return;
+  void board.offsetWidth;
+  moved.forEach((t, i) => { t.style.transition = `transform .36s cubic-bezier(.22,.8,.24,1) ${Math.min(i * 12, 120)}ms`; t.style.transform = ''; });
+  clearTimeout(flipTiles.t); flipTiles.t = setTimeout(() => moved.forEach(t => { t.style.transition = ''; t.style.transformOrigin = ''; }), 520);
+}
+/* keyboard detection: the app window shrinks when the on-screen keyboard opens */
+let tallestH = window.innerHeight, lastW = window.innerWidth;
+function kbOpen() {
+  const a = document.activeElement; const typing = a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /text|search|number/.test(a.type)));
+  return !!typing && window.innerHeight < tallestH * 0.85;
+}
+window.addEventListener('resize', () => {
+  if (window.innerWidth !== lastW) { lastW = window.innerWidth; tallestH = window.innerHeight; fitBoard.kbK = 0; }
+  tallestH = Math.max(tallestH, window.innerHeight);
+  document.body.classList.toggle('kb', kbOpen());
+  if (S.items.length || onEdit) drawBoard(); else fitBoard();
+});
+// iOS scrolls the whole page when the keyboard opens and doesn't always scroll it back
+function unScroll() { if (window.scrollY || window.scrollX || document.documentElement.scrollTop || document.body.scrollTop) { window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; } }
+const typingNow = () => { const a = document.activeElement; return !!a && /^(TEXTAREA|INPUT)$/.test(a.tagName); };
+window.addEventListener('scroll', () => { if (!typingNow()) unScroll(); }, { passive: true });
+if (window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(() => { if (!typingNow()) unScroll(); }, 60));
+document.addEventListener('focusout', () => setTimeout(() => { unScroll(); if (!kbOpen() && document.body.classList.contains('kb')) { document.body.classList.remove('kb'); if (onEdit) drawBoard(); } }, 120));
+
+/* ---------- text layer (DOM) ---------- */
+function fontOf(id) { return FONTS.find(f => f.id === id) || FONTS[0]; }
+function textCss(t) { const f = fontOf(t.font); return { family: f.fam, weight: f.w }; }
+const OUTLINE = 0.06; // outline width each side, in em
+function boxColorOf(t) { return t.boxAuto !== false ? (t.autoColor || '#000000') : t.boxColor; }
+function styleTextEl(e, t, px) {
+  const f = textCss(t); e.style.fontFamily = f.family; e.style.fontWeight = f.weight; e.style.fontSynthesis = 'none';
+  e.style.fontSize = px + 'px'; e.style.color = t.color;
+  e.style.background = t.style === 'box' ? boxColorOf(t) : 'transparent';
+  e.style.borderWidth = '0';
+  // "Text border" = outline around the letters themselves (stroke painted under the fill)
+  const ol = t.style === 'border';
+  e.style.webkitTextStroke = ol ? (OUTLINE * 2) + 'em ' + boxColorOf(t) : '0px transparent';
+  e.style.paintOrder = ol ? 'stroke fill' : 'normal'; e.style.strokeLinejoin = 'round';
+}
+function drawTexts() {
+  board.querySelectorAll('.tx').forEach(e => e.remove());
+  const { W, H } = canvasSize();
+  S.texts.forEach((t, i) => {
+    const e = mk('div', 'tx' + (i === S.sel && onEdit ? ' sel' : '')); e.dataset.ti = i;
+    e.textContent = t.text; styleTextEl(e, t, t.size * 10 * K);
+    e.style.left = t.x * W * K + 'px'; e.style.top = t.y * H * K + 'px'; if (t.rot) e.style.transform = 'translate(-50%,-50%) rotate(' + t.rot + 'deg)';
+    const g = mk('div', 'grab'); g.dataset.grab = i; e.appendChild(g);
+    board.appendChild(e);
+  });
+}
