@@ -305,6 +305,38 @@
       .x-center { text-align: center; display: grid; justify-items: center; gap: 22px; }
       .x-center .x-btns { justify-content: center; }
       @media (max-width: 599px) { .x-panel { box-shadow: 5px 5px 0 var(--x-black); border-radius: var(--r-l); } }
+
+      /* hero heading on one line */
+      .x-split > .x-copy { container-type: inline-size; }
+      .x-oneline { white-space: nowrap; text-wrap: nowrap; font-size: min(96px, 12.6vw); }
+      @supports (font-size: 1cqi) { .x-oneline { font-size: min(96px, 12.2cqi); } }
+
+      /* iPhone tutorial */
+      .x-tut { list-style: none; padding: 0; display: grid; gap: 18px; counter-reset: tut; }
+      @media (min-width: 761px) { .x-tut { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      .x-tut li {
+        position: relative; display: grid; grid-template-columns: 52px minmax(0,1fr); column-gap: 14px; row-gap: 10px; align-items: center;
+        padding: 18px; background: #fff; border: 5px solid var(--x-black); border-radius: var(--r-l);
+        box-shadow: 6px 6px 0 var(--x-black);
+      }
+      .x-tut li::before {
+        counter-increment: tut; content: counter(tut);
+        width: 52px; height: 52px; display: grid; place-items: center; box-sizing: border-box;
+        border: 4px solid var(--x-black); border-radius: 50%; background: var(--c, var(--x-pink));
+        font-family: var(--x-round); font-weight: 900; font-size: 26px; box-shadow: 3px 3px 0 var(--x-black);
+      }
+      .x-tut li > p { grid-column: 1 / -1; }
+      .x-tut h3 { font-family: var(--x-round); font-weight: 900; font-size: 21px; line-height: 1.15; }
+      .x-tut p { margin: 0; font-weight: 700; font-size: 16px; line-height: 1.55; }
+      .x-key {
+        display: inline-flex; align-items: center; gap: 6px; vertical-align: middle;
+        padding: 1px 10px; border: 3px solid var(--x-black); border-radius: 999px; background: var(--x-yellow);
+        font-weight: 900; font-size: 15px; line-height: 1.3; max-width: 100%;
+      }
+      .x-key svg { width: 18px; height: 18px; }
+      .x-tip { margin-top: 22px; padding: 16px 18px; background: #fff; border: 4px dashed var(--x-black); border-radius: var(--r-l); font-weight: 700; line-height: 1.45; }
+      .x-tut-btns { margin-top: 26px; }
+      button.x-btn { font-family: inherit; cursor: pointer; }
     </style>
   </head>
   <body>
@@ -319,6 +351,8 @@
         </symbol>
         <symbol id="i-android" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3v10.2l3.6-3.6 1.4 1.4-6 6-6-6 1.4-1.4 3.6 3.6V3h2ZM5 19h14v2H5v-2Z" /></symbol>
         <symbol id="i-phone" viewBox="0 0 24 24"><path fill="currentColor" d="M8 1h8a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V3a2 2 0 0 1 2-2Zm0 3v15h8V4H8Zm3 16.2h2v1.4h-2v-1.4Z" /></symbol>
+        <symbol id="i-share" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7.5 7.5 12 3l4.5 4.5M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" /></symbol>
+        <symbol id="i-addhome" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2.2" /><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></symbol>
       </defs>
     </svg>
     <div class="page" id="top">
@@ -334,13 +368,13 @@
                 <img src="icon-512.png" alt="SCRLAJ app icon" />
                 <p class="x-word"><b>SCR</b><span>LAJ</span></p>
               </div>
-              <h1 class="x-h1 x-chrome">Tell your story</h1>
+              <h1 class="x-h1 x-chrome x-oneline">Tell your story</h1>
               <p class="x-lead">Photos and videos, as one cute collage or seamless slides. Free on Android and iPhone.</p>
               <div class="x-btns">
                 <a class="x-btn" href="https://halezaee.github.io/scrlaj/scrlaj.apk"><svg width="22" height="22" aria-hidden="true"><use href="#i-android" /></svg>Get it for Android</a>
-                <a class="x-btn x-btn--light" href="https://halezaee.github.io/scrlaj/" target="_blank" rel="noopener"><svg width="22" height="22" aria-hidden="true"><use href="#i-phone" /></svg>Use it on iPhone</a>
+                <a class="x-btn x-btn--light" href="#iphone"><svg width="22" height="22" aria-hidden="true"><use href="#i-phone" /></svg>Use it on iPhone</a>
               </div>
-              <p class="x-small">Android: APK download. iPhone: opens the web app, then Safari › Share › Add to Home Screen.</p>
+              <p class="x-small">Android: APK download. iPhone: a quick setup guide, then it’s on your Home Screen.</p>
             </div>
             <div class="x-hero-stage">
               <div class="x-phone x-back"><img src="02_collage_pick.jpg" alt="Picking photos with a live collage preview" /></div>
@@ -494,14 +528,39 @@
                 <h3>iPhone</h3>
                 <p class="x-lead">Works in Safari, no App Store needed.</p>
                 <ul class="x-list">
-                  <li>Open the link, tap Share, then Add to Home Screen</li>
+                  <li>Set it up once in Safari with the iPhone guide</li>
                   <li>Saves through the share sheet to Photos</li>
                   <li>Video export works; sound may not be included in saved videos on some iPhones</li>
                 </ul>
                 <div class="x-btns">
-                  <a class="x-btn" href="https://halezaee.github.io/scrlaj/" target="_blank" rel="noopener"><svg width="22" height="22" aria-hidden="true"><use href="#i-phone" /></svg>Use it on iPhone</a>
+                  <a class="x-btn" href="#iphone"><svg width="22" height="22" aria-hidden="true"><use href="#i-phone" /></svg>Use it on iPhone</a>
                 </div>
               </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- IPHONE TUTORIAL -->
+        <section class="section" id="iphone" data-nav="iPhone">
+          <div class="x-panel x-g-lilac">
+            <svg class="x-spark x-twinkle" style="top:22px;right:24px;--s:32px;--c:var(--x-yellow)" aria-hidden="true"><use href="#spark" /></svg>
+            <div class="x-copy" style="margin-bottom:28px">
+              <span class="x-stk" style="--c:var(--x-yellow);--r:-3deg">iPhone guide</span>
+              <h2 class="x-h2 x-pop">SCRLAJ on your iPhone</h2>
+              <p class="x-lead">No App Store needed. Set it up once in Safari and it opens like a normal app.</p>
+            </div>
+            <ol class="x-tut">
+              <li style="--c:var(--x-pink)"><h3>Open it in Safari</h3><p>Tap <span class="x-key">Open SCRLAJ</span> at the end of this guide. In another browser or a chat app? Tap <span class="x-key">Copy link</span> and paste it into Safari.</p></li>
+              <li style="--c:var(--x-lime)"><h3>Tap Share</h3><p>Tap <span class="x-key"><svg aria-hidden="true"><use href="#i-share" /></svg>Share</span> in Safari’s bottom bar. If you don’t see it, tap ••• first.</p></li>
+              <li style="--c:var(--x-blue)"><h3>Add to Home Screen</h3><p>Scroll down, tap <span class="x-key"><svg aria-hidden="true"><use href="#i-addhome" /></svg>Add to Home Screen</span>, then tap <span class="x-key">Add</span>.</p></li>
+              <li style="--c:var(--x-yellow)"><h3>Open it from your Home Screen</h3><p>Tap the cream SCRLAJ icon. It opens full screen, just like an app.</p></li>
+              <li style="--c:var(--x-lilac)"><h3>Pick a style and your photos</h3><p>Choose <span class="x-key">Photo collage</span> or slides, then tap <span class="x-key">Choose photos &amp; videos</span>.</p></li>
+              <li style="--c:var(--x-pink)"><h3>Save to Photos</h3><p>Tap <span class="x-key">Save to Photos</span>. When the share sheet pops up, tap <span class="x-key">Save Image</span> or <span class="x-key">Save Video</span>.</p></li>
+            </ol>
+            <p class="x-tip">Good to know: SCRLAJ updates itself, so you never reinstall. Saved videos come out in HD, but some iPhones may save them without sound.</p>
+            <div class="x-btns x-tut-btns">
+              <a class="x-btn" href="https://halezaee.github.io/scrlaj/"><svg width="22" height="22" aria-hidden="true"><use href="#i-phone" /></svg>Open SCRLAJ</a>
+              <button type="button" class="x-btn x-btn--light" id="copyLink"><svg width="22" height="22" aria-hidden="true"><use href="#i-share" /></svg><span>Copy link</span></button>
             </div>
           </div>
         </section>
@@ -533,7 +592,7 @@
               <p class="x-lead">Free on Android and iPhone.</p>
               <div class="x-btns">
                 <a class="x-btn" href="https://halezaee.github.io/scrlaj/scrlaj.apk"><svg width="22" height="22" aria-hidden="true"><use href="#i-android" /></svg>Get it for Android</a>
-                <a class="x-btn x-btn--light" href="https://halezaee.github.io/scrlaj/" target="_blank" rel="noopener"><svg width="22" height="22" aria-hidden="true"><use href="#i-phone" /></svg>Use it on iPhone</a>
+                <a class="x-btn x-btn--light" href="#iphone"><svg width="22" height="22" aria-hidden="true"><use href="#i-phone" /></svg>Use it on iPhone</a>
               </div>
               <p class="x-small">Made in Kota Belud, Sabah.</p>
             </div>
@@ -549,5 +608,16 @@
       </footer>
     </div>
     <script src="hark.js"></script>
+    <script>
+      (function () {
+        var b = document.getElementById("copyLink"); if (!b) return;
+        var u = "https://halezaee.github.io/scrlaj/", t = b.querySelector("span");
+        function done() { t.textContent = "Link copied"; setTimeout(function () { t.textContent = "Copy link"; }, 1800); }
+        b.addEventListener("click", function () {
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, function () { prompt("Copy this link", u); });
+          else prompt("Copy this link", u);
+        });
+      })();
+    </script>
   </body>
 </html>
