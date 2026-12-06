@@ -4,6 +4,31 @@ function pathRound(x, X, Y, W, H, r) {
   x.moveTo(X + r, Y); x.lineTo(X + W - r, Y); x.arcTo(X + W, Y, X + W, Y + r, r); x.lineTo(X + W, Y + H - r); x.arcTo(X + W, Y + H, X + W - r, Y + H, r);
   x.lineTo(X + r, Y + H); x.arcTo(X, Y + H, X, Y + H - r, r); x.lineTo(X, Y + r); x.arcTo(X, Y, X + r, Y, r); x.closePath();
 }
+/* border styles: drawn in the spacing only (under the tiles), so every export path picks them up */
+const BSTYLES = [['solid', 'Solid'], ['outline', 'Outline'], ['shadow', 'Shadow'], ['stitch', 'Stitched']];
+function borderInk() { const bg = rgbOf(S.bg); return contrast(bg, [14, 14, 14]) >= contrast(bg, [255, 255, 255]) ? '#0E0E0E' : '#FFFFFF'; }
+function drawBorders(x, rects, e, ox, vw) {
+  const st = S.bstyle || 'solid', g = S.gap; if (st === 'solid' || !g) return;
+  const ink = borderInk(), bg = rgbOf(S.bg);
+  const stitch = contrast(bg, rgbOf('#CDB088')) >= 1.5 ? '#CDB088' : ink;
+  rects.forEach(r => {
+    if (!r || r.x + r.w < ox - g || r.x > ox + vw + g) return;
+    const rad = Math.min(S.radius, r.w / 2, r.h / 2); const X = (r.x - ox) * e, Y = r.y * e, W = r.w * e, H = r.h * e;
+    x.save();
+    if (st === 'shadow') {
+      x.shadowColor = ink === '#FFFFFF' ? 'rgba(0,0,0,.75)' : 'rgba(0,0,0,.45)';
+      x.shadowBlur = Math.min(g * 0.7, 28) * e; x.shadowOffsetY = Math.min(g * 0.22, 9) * e;
+      x.fillStyle = '#000'; pathRound(x, X, Y, W, H, rad * e); x.fill();
+    } else {
+      const out = st === 'outline'; const o = g * (out ? 0.2 : 0.28);
+      const lw = out ? clamp(g * 0.12, 2, 5) : clamp(g * 0.08, 1.5, 3.5);
+      x.lineWidth = lw * e; x.strokeStyle = out ? ink : stitch;
+      if (!out) { x.setLineDash([lw * 3.2 * e, lw * 2.4 * e]); x.lineCap = 'butt'; }
+      pathRound(x, X - o * e, Y - o * e, W + 2 * o * e, H + 2 * o * e, (rad > 0 ? rad + o : Math.min(2, o)) * e); x.stroke();
+    }
+    x.restore();
+  });
+}
 function measureText(x, t, fs) {
   const f = fontOf(t.font); x.font = `${f.w} ${fs}px ${f.fam}`;
   const lines = String(t.text).split('\n'); const widths = lines.map(l => x.measureText(l).width);
@@ -32,7 +57,7 @@ function drawTile(x, it, src, r, e, ox) {
 // sync draw with whatever is on screen (preview, sampling)
 function drawScene(x, o) {
   const { rects, W, H } = layoutRects(); const e = o.e, ox = o.ox || 0; const vw = x.canvas.width / e;
-  x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height);
+  x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBorders(x, rects, e, ox, vw);
   S.items.forEach((it, i) => { const r = rects[i]; if (!r || r.x + r.w < ox || r.x > ox + vw) return; const s = o.src(it); if (s) drawTile(x, it, s, r, e, ox); });
   if (!o.noText) S.texts.forEach(t => drawText(x, t, e, ox, W, H));
 }
@@ -40,7 +65,7 @@ function drawScene(x, o) {
 async function renderOut(x, o) {
   const { rects, W, H } = layoutRects(); const e = o.e, ox = o.ox || 0; const vw = x.canvas.width / e;
   if (!o.onlyText) {
-    x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height);
+    x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBorders(x, rects, e, ox, vw);
     const list = S.items.map((it, i) => [it, rects[i]]).filter(([it, r]) => r && r.x + r.w > ox && r.x < ox + vw && !(o.skip && o.skip(it)));
     for (let n = 0; n < list.length; n++) {
       const [it, r] = list[n]; const c = coverRect(r, it.ar, it.crop); const need = Math.max(c.w, c.h) * e;

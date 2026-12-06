@@ -67,6 +67,16 @@ function optBtn(label, sub, on, fn, extra) {
   const l = mk('b'); l.textContent = label; b.appendChild(l); if (sub) { const s = mk('small'); s.textContent = sub; b.appendChild(s); }
   b.onclick = () => { fn(); buzz(); buildSheet(); }; return b;
 }
+function styleIcon(k) {
+  const s = mk('div', 'bsi'); const sq = (x, y) => {
+    const a = `x="${x}" y="${y}" width="13" height="13" rx="2"`;
+    if (k === 'outline') return `<rect ${a} fill="currentColor"/><rect x="${x - 2.5}" y="${y - 2.5}" width="18" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/>`;
+    if (k === 'stitch') return `<rect ${a} fill="currentColor"/><rect x="${x - 2.5}" y="${y - 2.5}" width="18" height="18" rx="3" fill="none" stroke="#CDB088" stroke-width="1.4" stroke-dasharray="2.6 2"/>`;
+    if (k === 'shadow') return `<rect x="${x + 1}" y="${y + 2}" width="13" height="13" rx="2" fill="currentColor" opacity=".25"/><rect ${a} fill="currentColor"/>`;
+    return `<rect ${a} fill="currentColor"/>`;
+  };
+  s.innerHTML = `<svg viewBox="0 0 40 40" width="34" height="34">${sq(4, 4)}${sq(23, 4)}${sq(4, 23)}${sq(23, 23)}</svg>`; return s;
+}
 function lbl(t) { const d = mk('div', 'lbl'); d.textContent = t; return d; }
 function slider(name, min, max, val, fn) {
   const l = mk('label', 'slider'); const s = mk('span'); s.textContent = name; const i = mk('input'); i.type = 'range'; i.min = min; i.max = max; i.value = val;
@@ -104,6 +114,9 @@ const SHEETS = {
     B.appendChild(r);
   },
   borders(B) {
+    const r = mk('div', 'hrow');
+    BSTYLES.forEach(([k, n]) => r.appendChild(optBtn(n, '', (S.bstyle || 'solid') === k, () => { S.bstyle = k; if (k !== 'solid' && S.gap < 12) S.gap = 20; drawBoard(); }, styleIcon(k))));
+    B.appendChild(r);
     B.appendChild(slider('Spacing', 0, 60, S.gap, v => { S.gap = v; drawBoard(); }));
     B.appendChild(slider('Corners', 0, 80, S.radius, v => { S.radius = v; drawBoard(); }));
   },

@@ -41,7 +41,7 @@ const ICON = {
 function soundIcon(on, dark) { const s = on ? ICON.on : ICON.off; return dark ? s.replace('#fff', 'currentColor') : s; }
 
 const S = {
-  mode: 'collage', items: [], layout: 'random', seed: 1, ratio: '1:1', gap: 0, radius: 0, bg: '#FFFFFF',
+  mode: 'collage', items: [], layout: 'random', seed: 1, ratio: '1:1', gap: 0, radius: 0, bstyle: 'solid', bg: '#FFFFFF',
   slides: 3, shape: '4:5', tree: null, texts: [], sel: -1, pq: 4000, vq: 1080, view: { z: 1, x: 0, y: 0 }
 };
 let uidSeq = 1, onEdit = false, busyNow = false;

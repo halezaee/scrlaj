@@ -107,6 +107,15 @@ function applyView() {
   board.style.transform = v.z > 1.001 ? `translate(${v.x}px,${v.y}px) scale(${v.z})` : '';
   $('#unzoom').classList.toggle('show', v.z > 1.01);
 }
+function drawDeco(rects, W) { // border style layer under the tiles
+  const c = $('#deco'); const on = S.items.length && S.gap && (S.bstyle || 'solid') !== 'solid';
+  c.style.display = on ? 'block' : 'none'; if (!on) return;
+  const { H } = canvasSize(); const d = Math.min(window.devicePixelRatio || 1, 2);
+  let e = K * d; const cw = W * e, ch = H * e; const lim = 16000 / Math.max(cw, ch); if (lim < 1) e *= lim;
+  c.width = Math.round(W * e); c.height = Math.round(H * e); c.style.width = W * K + 'px'; c.style.height = H * K + 'px';
+  const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height);
+  try { drawBorders(x, rects, e, 0, W); } catch (er) { hlog('deco ' + er); }
+}
 function drawBoard() {
   fitBoard();
   const { rects, W } = layoutRects(); drawBoard.last = rects;
@@ -124,6 +133,7 @@ function drawBoard() {
     set(it.media); set(it.pv);
   });
   Array.from(board.querySelectorAll('.tile')).forEach(t => { if (!keep.has(t)) t.remove(); });
+  drawDeco(rects, W);
   // slide guides
   const g = $('#guides'); g.innerHTML = '';
   if (S.mode === 'slides') {
