@@ -12,8 +12,9 @@
     />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Playfair+Display:ital,wght@1,600&family=Pacifico&family=Bebas+Neue&family=Caveat:wght@700&family=Special+Elite&family=Permanent+Marker&family=Monoton&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&display=swap"
     />
+    <link rel="stylesheet" href="../web-src/fonts.css" />
     <link rel="stylesheet" href="hark.css" />
     <link rel="stylesheet" href="hark-hero.css" />
     <style>
@@ -244,7 +245,9 @@
       .x-sample { font-family: var(--x-round); font-weight: 900; font-size: 24px; line-height: 1.1; padding: 2px 8px; }
       .x-sample--box { background: var(--x-black); color: #fff; border-radius: 8px; }
       .x-sample--border { color: var(--x-black); -webkit-text-stroke: 6px var(--x-pink); paint-order: stroke fill; }
-      .x-fonts .x-stk { font-weight: 400; font-size: 18px; }
+      .x-fonts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 8px; max-width: 520px; }
+      .x-fonts .x-stk { font-weight: 400; font-size: clamp(14px, 4.4vw, 19px); white-space: nowrap; text-align: center; padding: 7px 4px; border-width: 4px; grid-column: span 3; }
+      .x-fonts .x-s2 { grid-column: span 2; }
       .x-swatches { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; max-width: 360px; }
       .x-swatches i { aspect-ratio: 1; border: 2.5px solid var(--x-black); border-radius: 50%; }
 
@@ -458,15 +461,15 @@
                 <p class="x-small">Text border puts an outline around the letters.</p>
                 <p><strong>9 fonts</strong></p>
                 <div class="x-stks x-fonts">
-                  <span class="x-stk" style="--c:#fff;--r:-3deg;font-family:Georgia,'Times New Roman',serif;font-weight:700">Classic</span>
-                  <span class="x-stk" style="--c:var(--x-lilac);--r:2deg;font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:600">Elegant</span>
-                  <span class="x-stk" style="--c:var(--x-pink);--r:-2deg;font-family:Pacifico,cursive">Script</span>
-                  <span class="x-stk" style="--c:var(--x-lime);--r:4deg;font-family:'Bebas Neue',Impact,sans-serif;font-size:21px;letter-spacing:.04em">Poster</span>
-                  <span class="x-stk" style="--c:var(--x-blue);--r:-4deg;font-family:Caveat,cursive;font-weight:700;font-size:22px">Handwritten</span>
-                  <span class="x-stk" style="--c:#fff;--r:3deg;font-family:'Special Elite','Courier New',monospace">Typewriter</span>
-                  <span class="x-stk" style="--c:var(--x-yellow);--r:-2deg;font-weight:900">Rounded</span>
-                  <span class="x-stk" style="--c:var(--x-pink);--r:5deg;font-family:'Permanent Marker',cursive">Marker</span>
-                  <span class="x-stk" style="--c:var(--x-lilac);--r:-3deg;font-family:Monoton,cursive;font-size:17px">Retro</span>
+                  <span class="x-stk x-s2" style="--c:#fff;--r:-3deg;font-family:system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-weight:800">Classic</span>
+                  <span class="x-stk x-s2" style="--c:var(--x-pink);--r:-2deg;font-family:SjScript,cursive">Script</span>
+                  <span class="x-stk x-s2" style="--c:var(--x-lime);--r:4deg;font-family:SjPoster,Impact,sans-serif;font-size:1.12em;letter-spacing:.04em">Poster</span>
+                  <span class="x-stk" style="--c:var(--x-blue);--r:-4deg;font-family:SjHand,cursive;font-size:1.12em">Handwritten</span>
+                  <span class="x-stk" style="--c:#fff;--r:3deg;font-family:SjType,monospace">Typewriter</span>
+                  <span class="x-stk" style="--c:var(--x-lilac);--r:2deg;font-family:SjElegant,Georgia,serif">Elegant</span>
+                  <span class="x-stk" style="--c:var(--x-yellow);--r:-2deg;font-family:SjRound,system-ui,sans-serif">Rounded</span>
+                  <span class="x-stk" style="--c:var(--x-pink);--r:5deg;font-family:SjMarker,cursive">Marker</span>
+                  <span class="x-stk" style="--c:var(--x-lilac);--r:-3deg;font-family:SjRetro,Georgia,serif">Retro</span>
                 </div>
                 <p><strong>24 colours</strong>, with automatic contrast unless you pick one.</p>
                 <div class="x-swatches" aria-hidden="true">
