@@ -4,7 +4,7 @@ Seamless Instagram carousel and photo collage maker by **Hale Irwin**.
 
 ## Use it
 - **iPhone / any phone:** open **https://halezaee.github.io/scrlaj/** in Safari, tap Share › **Add to Home Screen**.
-- **Android app:** download [scrlaj.apk](https://halezaee.github.io/scrlaj/scrlaj.apk) and install.
+- **Android app:** download [scrlaj.apk](https://github.com/halezaee/scrlaj/releases/latest/download/scrlaj.apk) and install.
 
 ## Features
 - Start screen: **Photo collage** or **Instagram slides**
