@@ -212,7 +212,7 @@ function done(what, stills) {
   if (HOST) note(what + ' saved to Gallery › SCRLAJ ✓' + (stills ? ' (' + stills + ' video slide' + (stills > 1 ? 's' : '') + ' as stills)' : ''), 3200);
   else { offerWebSave(); if (stills) setTimeout(() => note('Video slides are saved as still pictures here', 3000), 2600); }
 }
-$('#saveBtn').onclick = save;
+$('#saveBtn').onclick = askSave;
 
 /* ---------- web / iPhone: collect files, then one Save to Photos share sheet ---------- */
 const WEBQ = [];

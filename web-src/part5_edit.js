@@ -24,12 +24,16 @@ $$('.tool').forEach(b => b.addEventListener('click', () => {
   if (t === 'shuffle') { randomize(); note(S.mode === 'slides' ? 'New layouts — slide order stays' : 'Shuffled'); return; }
   openSheet(t);
 }));
-$('#sheetDone').onclick = () => closeSheet();
+$('#sheetDone').onclick = () => { const go = sheetName === 'quality'; closeSheet(); if (go) save(); };
+$('#sheetCancel').onclick = () => closeSheet();
+// Save asks for quality first; Proceed starts the save (Hale, 2026-12-07)
+function askSave() { if (busyNow || !S.items.length) return; openSheet('quality'); }
 function openSheet(name) {
   if (sheetName === 'swap' && name !== 'swap') swapEnd();
   sheetName = name; const dock = $('#dock'); dock.classList.add('open'); dock.classList.toggle('tall', name === 'text');
-  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', sound: 'Sound', quality: 'Quality', swap: 'Swap' };
+  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', sound: 'Sound', quality: 'Save quality', swap: 'Swap' };
   $('#sheetTitle').textContent = titles[name] || '';
+  const q = name === 'quality'; $('#sheetDone').textContent = q ? 'Proceed' : 'Done'; $('#sheetCancel').style.display = q ? 'block' : 'none';
   buildSheet(); drawBoard(); setTimeout(drawBoard, 270);
 }
 function closeSheet() {

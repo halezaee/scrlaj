@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="sj-build" content="1796586817">
+<meta name="sj-build" content="1796615262">
 <meta name="sj-native" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="author" content="Hale Irwin">
@@ -179,6 +179,7 @@ body.m-collage .tool[data-t=slides],body.m-slides .tool[data-t=ratio],body.m-sli
 #sheetTitle{flex:1;font-weight:800;font-size:15px}
 #sheetDone{height:38px;padding:0 20px;border-radius:19px;border:0;background:var(--accent);color:#0E0E0E;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center}
 #sheetDone:active{transform:scale(.94)}
+#sheetCancel{display:none;height:38px;padding:0 14px;margin-right:6px;border:0;background:none;color:var(--muted);font-weight:700;font-size:15px}
 #sheetBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 14px 16px}
 .lbl{font-size:12px;font-weight:800;color:var(--muted);padding:8px 6px 2px}
 .hrow{display:flex;gap:10px;overflow-x:auto;padding:6px 4px;align-items:flex-end;scrollbar-width:none}
@@ -391,10 +392,9 @@ body.kb #shufRow{display:none}
       <button class="tool" data-t="swap"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4"/><path d="M3 8h13"/><path d="M17 20l4-4-4-4"/><path d="M21 16H8"/></svg></i>Swap</button>
       <button class="tool" data-t="text"><i><b class="tt">T</b></i>Text</button>
       <button class="tool" data-t="sound"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></i>Sound</button>
-      <button class="tool" data-t="quality"><i><b class="hd">HD</b></i>Quality</button>
     </div>
     <div id="sheet">
-      <div id="sheetTop"><div id="sheetTitle"></div><button id="sheetDone">Done</button></div>
+      <div id="sheetTop"><div id="sheetTitle"></div><button id="sheetCancel">Cancel</button><button id="sheetDone">Done</button></div>
       <div id="sheetBody"></div>
     </div>
   </div>
@@ -1299,12 +1299,16 @@ $$('.tool').forEach(b => b.addEventListener('click', () => {
   if (t === 'shuffle') { randomize(); note(S.mode === 'slides' ? 'New layouts — slide order stays' : 'Shuffled'); return; }
   openSheet(t);
 }));
-$('#sheetDone').onclick = () => closeSheet();
+$('#sheetDone').onclick = () => { const go = sheetName === 'quality'; closeSheet(); if (go) save(); };
+$('#sheetCancel').onclick = () => closeSheet();
+// Save asks for quality first; Proceed starts the save (Hale, 2026-12-07)
+function askSave() { if (busyNow || !S.items.length) return; openSheet('quality'); }
 function openSheet(name) {
   if (sheetName === 'swap' && name !== 'swap') swapEnd();
   sheetName = name; const dock = $('#dock'); dock.classList.add('open'); dock.classList.toggle('tall', name === 'text');
-  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', sound: 'Sound', quality: 'Quality', swap: 'Swap' };
+  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', sound: 'Sound', quality: 'Save quality', swap: 'Swap' };
   $('#sheetTitle').textContent = titles[name] || '';
+  const q = name === 'quality'; $('#sheetDone').textContent = q ? 'Proceed' : 'Done'; $('#sheetCancel').style.display = q ? 'block' : 'none';
   buildSheet(); drawBoard(); setTimeout(drawBoard, 270);
 }
 function closeSheet() {
@@ -1785,7 +1789,7 @@ function done(what, stills) {
   if (HOST) note(what + ' saved to Gallery › SCRLAJ ✓' + (stills ? ' (' + stills + ' video slide' + (stills > 1 ? 's' : '') + ' as stills)' : ''), 3200);
   else { offerWebSave(); if (stills) setTimeout(() => note('Video slides are saved as still pictures here', 3000), 2600); }
 }
-$('#saveBtn').onclick = save;
+$('#saveBtn').onclick = askSave;
 
 /* ---------- web / iPhone: collect files, then one Save to Photos share sheet ---------- */
 const WEBQ = [];
