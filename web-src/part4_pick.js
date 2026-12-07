@@ -8,6 +8,14 @@ function setMode(m) {
 }
 function showIntro(on) { $('#intro').classList.toggle('gone', !on); }
 $('#introCollage').onclick = () => { setMode('collage'); showIntro(false); startLibrary(); };
+// Share the landing page with a short intro (Hale, 2026-12-08). Android needs APK 8.6+ (HOST.share); iPhone/web use the share sheet.
+const SHARE_TXT = 'SCRLAJ: turn your photos and videos into one collage, or seamless swipeable slides. Free for Android and iPhone.\nhttps://halezaee.github.io/scrlaj/home/';
+(() => {
+  const b = $('#shareApp'); const native = HOST && typeof HOST.share === 'function';
+  if (!native && !navigator.share) return;
+  b.classList.remove('hide');
+  b.onclick = async () => { if (native) { HOST.share(SHARE_TXT); return; } try { await navigator.share({ text: SHARE_TXT }); } catch (e) { } };
+})();
 $('#introSlides').onclick = () => { setMode('slides'); showIntro(false); startLibrary(); };
 $('#modeBtn').onclick = () => showIntro(true);
 (() => { const p = $('#placeholder');

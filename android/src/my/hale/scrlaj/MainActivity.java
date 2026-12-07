@@ -351,6 +351,14 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> { try { web.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); } catch (Throwable ignored) { } });
         }
         @JavascriptInterface public boolean canNotify() { return true; }
+        @JavascriptInterface public void share(String text) {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_SEND); i.setType("text/plain"); i.putExtra(Intent.EXTRA_TEXT, text);
+                    startActivity(Intent.createChooser(i, "Share SCRLAJ"));
+                } catch (Throwable t) { L.i("share " + t); }
+            });
+        }
         @JavascriptInterface public void log(String m) { L.i("web: " + m); }
         @JavascriptInterface public String getLog() { return L.dump(); }
     }
