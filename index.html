@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="sj-build" content="1796725260">
+<meta name="sj-build" content="1796726267">
 <meta name="sj-native" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="author" content="Hale Irwin">
@@ -174,7 +174,7 @@ body.kb #sheetBody>:not(.tedit){display:none}
 .tool i svg{width:26px;height:26px}
 .tool:active i{transform:scale(.92);background:var(--accent);color:var(--bg)}
 .tool .tt{font:700 28px Georgia,serif}.tool .hd{font:800 15px system-ui,sans-serif}
-body:not(.m-sticker) .tool[data-t=warp],body:not(.m-sticker) .tool[data-t=layers],body.m-sticker .tool:not([data-t=text]):not([data-t=warp]):not([data-t=layers]),body.m-sticker #shufRow,body.m-sticker #tip,body.m-collage .tool[data-t=slides],body.m-slides .tool[data-t=ratio],body.m-slides .tool[data-t=layout],body.novid .tool[data-t=sound]{display:none}
+body:not(.m-sticker) .tool[data-t=warp],body:not(.m-sticker) .tool[data-t=layers],body.m-sticker .tool:not([data-t=text]):not([data-t=warp]):not([data-t=layers]),body.m-sticker #tip,body.m-collage .tool[data-t=slides],body.m-slides .tool[data-t=ratio],body.m-slides .tool[data-t=layout],body.novid .tool[data-t=sound]{display:none}
 #sheet{position:absolute;inset:0;background:var(--surface);border-radius:28px 28px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .25s}
 #dock.open #sheet{transform:none}
 #dock.open #toolRow{transform:translateY(-30%);opacity:0;pointer-events:none}
@@ -349,6 +349,7 @@ body.m-sticker #board{background-color:#fff!important;background-image:linear-gr
 .layers .ly button:disabled{opacity:.3}
 .slider.wl{flex-wrap:wrap;row-gap:0;margin:8px 6px}.slider.wl span{flex:1 1 auto}.slider.wl em{font-style:normal;color:var(--muted);font-size:13px}.slider.wl input{flex:1 1 100%;order:3}
 @media (orientation:landscape) and (min-aspect-ratio:5/4){#intro{padding-bottom:calc(78px + env(safe-area-inset-bottom))}}
+#stkDel{display:none}body.m-sticker #shuffleBtn{display:none}body.m-sticker #shufRow{justify-content:flex-start;padding:6px 14px 8px}body.m-sticker #stkDel{display:flex}#stkDel.nosel{opacity:.35}
 
 </style>
 </head>
@@ -407,7 +408,7 @@ body.m-sticker #board{background-color:#fff!important;background-image:linear-gr
     <button id="saveBtn" class="pill">Save</button>
   </header>
   <div id="stage"><button id="unzoom">Reset zoom</button><div id="tip">Use Swap to switch two photos · drag a line to resize<br>Drag to move inside a tile · pinch to zoom</div></div>
-  <div id="shufRow"><button id="shuffleBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c4 0 5.5 10 10 10H21M18 14l3 3-3 3M3 17h3.5c1.7 0 2.9-1.6 3.9-3.5M13.6 9.6C14.6 8.1 15.7 7 17.5 7H21M18 4l3 3-3 3"/></svg><span>Shuffle</span></button></div>
+  <div id="shufRow"><button class="round" id="stkDel" aria-label="Delete text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/></svg></button><button id="shuffleBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c4 0 5.5 10 10 10H21M18 14l3 3-3 3M3 17h3.5c1.7 0 2.9-1.6 3.9-3.5M13.6 9.6C14.6 8.1 15.7 7 17.5 7H21M18 4l3 3-3 3"/></svg><span>Shuffle</span></button></div>
   <div id="dock">
     <div id="toolRow">
       <button class="tool" data-t="slides"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1.5" y="6" width="21" height="12" rx="1.5"/><path d="M8.5 6v12M15.5 6v12" stroke-dasharray="2 2"/></svg></i>Slides</button>
@@ -918,6 +919,7 @@ function styleTextEl(e, t, px) {
   e.style.paintOrder = ol ? 'stroke fill' : 'normal'; e.style.strokeLinejoin = 'round';
 }
 function drawTexts() {
+  const kd = $('#stkDel'); if (kd) kd.classList.toggle('nosel', !(S.sel >= 0 && S.texts[S.sel]));
   board.querySelectorAll('.tx').forEach(e => e.remove());
   const { W, H } = canvasSize();
   S.texts.forEach((t, i) => {
@@ -1330,6 +1332,11 @@ function goEdit() {
   clearTimeout(goEdit.tt); goEdit.tt = setTimeout(() => { tip.style.opacity = 0; setTimeout(() => { tip.classList.add('gone'); drawBoard(); }, 450); }, 6000);
 }
 function tipOn() { const t = $('#tip'); return !!t && !t.classList.contains('gone'); }
+// text sticker: delete the selected text only (Hale 2026-12-08; same spot as the collage's start-over button)
+$('#stkDel').onclick = () => {
+  if (!(S.sel >= 0 && S.texts[S.sel])) { note(S.texts.length ? 'Tap a text first, then delete' : 'No text yet'); return; }
+  S.texts.splice(S.sel, 1); S.sel = -1; note('Text deleted'); buzz(); drawTexts(); if (sheetName) buildSheet();
+};
 function goPick() {
   if (S.mode === 'sticker') showIntro(true); // the sticker has no picking page: back goes to the start screen
   closeSheet(); onEdit = false; S.sel = -1; $('#pick').classList.remove('behind'); $('#edit').classList.add('away');

@@ -10,6 +10,11 @@ function goEdit() {
   clearTimeout(goEdit.tt); goEdit.tt = setTimeout(() => { tip.style.opacity = 0; setTimeout(() => { tip.classList.add('gone'); drawBoard(); }, 450); }, 6000);
 }
 function tipOn() { const t = $('#tip'); return !!t && !t.classList.contains('gone'); }
+// text sticker: delete the selected text only (Hale 2026-12-08; same spot as the collage's start-over button)
+$('#stkDel').onclick = () => {
+  if (!(S.sel >= 0 && S.texts[S.sel])) { note(S.texts.length ? 'Tap a text first, then delete' : 'No text yet'); return; }
+  S.texts.splice(S.sel, 1); S.sel = -1; note('Text deleted'); buzz(); drawTexts(); if (sheetName) buildSheet();
+};
 function goPick() {
   if (S.mode === 'sticker') showIntro(true); // the sticker has no picking page: back goes to the start screen
   closeSheet(); onEdit = false; S.sel = -1; $('#pick').classList.remove('behind'); $('#edit').classList.add('away');

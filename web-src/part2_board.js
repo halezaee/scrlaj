@@ -213,6 +213,7 @@ function styleTextEl(e, t, px) {
   e.style.paintOrder = ol ? 'stroke fill' : 'normal'; e.style.strokeLinejoin = 'round';
 }
 function drawTexts() {
+  const kd = $('#stkDel'); if (kd) kd.classList.toggle('nosel', !(S.sel >= 0 && S.texts[S.sel]));
   board.querySelectorAll('.tx').forEach(e => e.remove());
   const { W, H } = canvasSize();
   S.texts.forEach((t, i) => {
