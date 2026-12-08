@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="sj-build" content="1796733502">
+<meta name="sj-build" content="1796743802">
 <meta name="sj-native" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="author" content="Hale Irwin">
@@ -1540,11 +1540,14 @@ const SHEETS = {
       const up = mk('button', null, '▲'); up.disabled = i === n - 1; up.setAttribute('aria-label', 'Bring forward');
       const dn = mk('button', null, '▼'); dn.disabled = i === 0; dn.setAttribute('aria-label', 'Send backward');
       const mv = d => e => { e.stopPropagation(); const j = i + d; const a = S.texts[i]; S.texts[i] = S.texts[j]; S.texts[j] = a; S.sel = j; buzz(); drawTexts(); buildSheet(); };
-      up.onclick = mv(1); dn.onclick = mv(-1); r.appendChild(up); r.appendChild(dn);
+      // duplicate: an exact copy at the same spot, placed right on top of this layer (Hale 2026-12-08)
+      const cp = mk('button', 'dup', '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>'); cp.setAttribute('aria-label', 'Duplicate');
+      cp.onclick = e => { e.stopPropagation(); const c = JSON.parse(JSON.stringify(t)); S.texts.splice(i + 1, 0, c); S.sel = i + 1; buzz(); note('Duplicated'); drawTexts(); buildSheet(); };
+      up.onclick = mv(1); dn.onclick = mv(-1); r.appendChild(cp); r.appendChild(up); r.appendChild(dn);
       r.onclick = () => { S.sel = i; drawTexts(); buildSheet(); }; L.appendChild(r);
     }
     B.appendChild(L);
-    const h = mk('div', 'hint2'); h.textContent = 'The top of the list sits in front. Use the arrows to move a text forward or back.'; B.appendChild(h);
+    const h = mk('div', 'hint2'); h.textContent = 'The top of the list sits in front. Use the arrows to move a text forward or back. The copy button puts a copy right on top.'; B.appendChild(h);
   }
 };
 function pctSlider(name, val, fn) {
