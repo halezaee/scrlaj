@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="sj-build" content="1796743802">
+<meta name="sj-build" content="1796744309">
 <meta name="sj-native" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="author" content="Hale Irwin">
@@ -1577,7 +1577,10 @@ function slideInView() {
 }
 function addText(str) {
   const { W } = canvasSize(); const s = slideInView();
-  const t = Object.assign({}, TDEF, { text: str, x: s >= 0 ? (s + 0.5) * LOGICAL / W : 0.5, y: 0.5 });
+  const x = s >= 0 ? (s + 0.5) * LOGICAL / W : 0.5; let y = 0.5;
+  // texts added one after another step down a little so they don't sit exactly on top of each other
+  for (let k = 0; k < 8 && S.texts.some(o => Math.abs(o.x - x) < 0.02 && Math.abs(o.y - y) < 0.02); k++) y = 0.5 + (k % 2 ? -1 : 1) * 0.1 * Math.ceil((k + 1) / 2);
+  const t = Object.assign({}, TDEF, { text: str, x, y });
   S.texts.push(t); S.sel = S.texts.length - 1; refreshAuto(t); drawTexts(); return t;
 }
 function setT(k, v) { const t = curText(); TDEF[k] = v; if (t) { t[k] = v; if (k !== 'boxColor') refreshAuto(t); drawTexts(); } }
@@ -1591,7 +1594,10 @@ function buildTextSheet(B) {
   add.onclick = () => {
     if (curText()) { S.sel = -1; drawTexts(); buildSheet(); setTimeout(() => $('#sheetBody textarea').focus(), 50); return; }
     const v = ta.value.trim(); if (!v) { ta.focus(); note('Type something first'); return; }
-    addText(ta.value.replace(/\s+$/, '')); buildSheet(); buzz();
+    // Hale 2026-12-08: after Add the field is empty and ready for the next text (no need to tap + New).
+    // The sheet is not rebuilt, so the keyboard stays open on iPhone.
+    addText(ta.value.replace(/\s+$/, '')); S.sel = -1; drawTexts(); buzz(); note('Text added');
+    ta.value = ''; ta.focus();
   };
   row.appendChild(ta); row.appendChild(add); B.appendChild(row);
   const st = mk('div', 'styles');
