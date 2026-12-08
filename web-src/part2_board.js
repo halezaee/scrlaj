@@ -217,7 +217,10 @@ function drawTexts() {
   const { W, H } = canvasSize();
   S.texts.forEach((t, i) => {
     const e = mk('div', 'tx' + (i === S.sel && onEdit ? ' sel' : '')); e.dataset.ti = i;
-    e.textContent = t.text; styleTextEl(e, t, t.size * 10 * K);
+    if (hasWarp(t)) { // warped text is drawn by the same code the export uses
+      const d = Math.min(window.devicePixelRatio || 1, 3); const wp = warpText(t, t.size * 10 * K * d); const c = wp.c.cloneNode(); c.getContext('2d').drawImage(wp.c, 0, 0);
+      c.className = 'wcv'; c.style.width = wp.c.width / d + 'px'; c.style.height = wp.c.height / d + 'px'; e.classList.add('warped'); e.appendChild(c);
+    } else { e.textContent = t.text; styleTextEl(e, t, t.size * 10 * K); }
     e.style.left = t.x * W * K + 'px'; e.style.top = t.y * H * K + 'px'; if (t.rot) e.style.transform = 'translate(-50%,-50%) rotate(' + t.rot + 'deg)';
     const g = mk('div', 'grab'); g.dataset.grab = i; e.appendChild(g);
     board.appendChild(e);

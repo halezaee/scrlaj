@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="sj-build" content="1796670435">
+<meta name="sj-build" content="1796725260">
 <meta name="sj-native" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="author" content="Hale Irwin">
@@ -121,6 +121,7 @@ header.edit h1{flex:1;margin:0;text-align:center;font-size:20px;font-weight:800}
 #divLine{position:absolute;z-index:7;background:var(--accent);border-radius:3px;box-shadow:0 0 0 2px rgba(255,255,255,.75);display:none;pointer-events:none}
 /* text on board */
 .tx{position:absolute;transform:translate(-50%,-50%);white-space:pre;text-align:center;line-height:1.2;padding:.2em .35em;border-radius:.25em;z-index:5;font-weight:800;border:0 solid transparent}
+.tx.warped{padding:0;background:none;line-height:0}.tx .wcv{display:block;pointer-events:none}
 .tx.sel{outline:2px dashed var(--accent);outline-offset:3px}
 .tx .grab{position:absolute;right:-17px;bottom:-17px;width:28px;height:28px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);display:none}
 .tx.sel .grab{display:block}
@@ -173,7 +174,7 @@ body.kb #sheetBody>:not(.tedit){display:none}
 .tool i svg{width:26px;height:26px}
 .tool:active i{transform:scale(.92);background:var(--accent);color:var(--bg)}
 .tool .tt{font:700 28px Georgia,serif}.tool .hd{font:800 15px system-ui,sans-serif}
-body.m-collage .tool[data-t=slides],body.m-slides .tool[data-t=ratio],body.m-slides .tool[data-t=layout],body.novid .tool[data-t=sound]{display:none}
+body:not(.m-sticker) .tool[data-t=warp],body:not(.m-sticker) .tool[data-t=layers],body.m-sticker .tool:not([data-t=text]):not([data-t=warp]):not([data-t=layers]),body.m-sticker #shufRow,body.m-sticker #tip,body.m-collage .tool[data-t=slides],body.m-slides .tool[data-t=ratio],body.m-slides .tool[data-t=layout],body.novid .tool[data-t=sound]{display:none}
 #sheet{position:absolute;inset:0;background:var(--surface);border-radius:28px 28px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .25s}
 #dock.open #sheet{transform:none}
 #dock.open #toolRow{transform:translateY(-30%);opacity:0;pointer-events:none}
@@ -331,6 +332,24 @@ body.kb #shufRow{display:none}
 @media (orientation:portrait){#sheetBody .hrow{flex-wrap:wrap;justify-content:center;overflow:visible;row-gap:8px}}
 @media (orientation:portrait){#sheetBody .fonts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible}#sheetBody .fnt{min-width:0;width:auto}}
 
+/* text sticker mode (Hale 2026-12-08): see-through board, three tools */
+body.m-sticker #board{background-color:#fff!important;background-image:linear-gradient(45deg,#E9E4DA 25%,transparent 25%,transparent 75%,#E9E4DA 75%),linear-gradient(45deg,#E9E4DA 25%,transparent 25%,transparent 75%,#E9E4DA 75%)!important;background-size:24px 24px!important;background-position:0 0,12px 12px!important}
+#introSticker{background:#0E0E0E;color:#fff}#introSticker small{color:rgba(255,255,255,.72)}
+@media (orientation:portrait){#intro{gap:11px}#intro .pickmode{padding:14px 16px}.pickmode svg{flex-basis:76px;height:76px}#intro .brand.big .logo svg{width:60px;height:60px}}
+@media (orientation:portrait) and (max-height:760px){#intro h2{margin:0 0 2px;font-size:20px}.pickmode svg{flex-basis:62px;height:62px;width:62px}#intro .pickmode{padding:12px 14px}#intro .pickmode small{font-size:12.5px}}
+@media (orientation:landscape) and (min-aspect-ratio:5/4){#intro{grid-template-columns:repeat(3,minmax(0,300px))}#intro .brand.big,#intro h2{grid-column:1/4}}
+.warps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:2px}
+.warps button{border:0;border-radius:12px;background:var(--raised);padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:700;color:var(--fg);white-space:nowrap}
+.warps button.on{background:var(--accent)}.warps canvas{width:44px;height:26px}
+.layers{display:flex;flex-direction:column;gap:6px;padding:2px}
+.layers .ly{display:flex;align-items:center;gap:8px;border-radius:14px;background:var(--raised);padding:6px 6px 6px 12px}
+.layers .ly.on{box-shadow:0 0 0 2px var(--accent) inset}
+.layers .ly b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px;font-weight:400}
+.layers .ly button{width:38px;height:34px;border:0;border-radius:10px;background:#fff;font-size:15px;font-weight:800;color:var(--fg)}
+.layers .ly button:disabled{opacity:.3}
+.slider.wl{flex-wrap:wrap;row-gap:0;margin:8px 6px}.slider.wl span{flex:1 1 auto}.slider.wl em{font-style:normal;color:var(--muted);font-size:13px}.slider.wl input{flex:1 1 100%;order:3}
+@media (orientation:landscape) and (min-aspect-ratio:5/4){#intro{padding-bottom:calc(78px + env(safe-area-inset-bottom))}}
+
 </style>
 </head>
 <body class="m-collage">
@@ -346,6 +365,10 @@ body.kb #shufRow{display:none}
   <button class="pickmode dark" id="introSlides">
     <svg viewBox="0 0 96 96" aria-hidden="true"><g fill="#FFFFFF" stroke="#0E0E0E" stroke-opacity=".45" stroke-width="1.6" stroke-dasharray="3.5 3"><rect x="2" y="16" width="31" height="54" rx="5"/><rect x="33" y="16" width="31" height="54"/><rect x="64" y="16" width="31" height="54" rx="5"/></g><rect x="8" y="22" width="44" height="24" rx="4" fill="#CDB088"/><rect x="56" y="38" width="33" height="26" rx="4" fill="#0E0E0E" opacity=".2"/><rect x="8" y="51" width="24" height="13" rx="3" fill="#CDB088"/><rect x="36" y="78" width="12" height="5" rx="2.5" fill="#0E0E0E"/><circle cx="54.5" cy="80.5" r="2.5" fill="#FFFFFF"/><circle cx="62.5" cy="80.5" r="2.5" fill="#FFFFFF"/></svg>
     <span><b>Instagram slides</b><small>One seamless picture over 2–10 swipeable slides. Each video gets a slide of its own.</small></span>
+  </button>
+  <button class="pickmode sticker" id="introSticker">
+    <svg viewBox="0 0 96 96" aria-hidden="true"><defs><pattern id="chk" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#FFFFFF"/><rect width="6" height="6" fill="#E9E4DA"/><rect x="6" y="6" width="6" height="6" fill="#E9E4DA"/></pattern></defs><rect x="2" y="2" width="92" height="92" rx="14" fill="url(#chk)"/><path d="M14 56 Q48 22 82 56" fill="none" stroke="#CDB088" stroke-width="3" stroke-dasharray="4 4" opacity=".7"/><text x="48" y="58" text-anchor="middle" font-family="Archivo Black,system-ui,sans-serif" font-weight="900" font-size="27" fill="#0E0E0E" stroke="#FFFFFF" stroke-width="5" paint-order="stroke" transform="rotate(-8 48 52)">Hey!</text><text x="70" y="84" font-size="20" text-anchor="middle">✨</text></svg>
+    <span><b>Text sticker</b><small>Your words and emoji on a see-through background, ready for any status.</small></span>
   </button>
   <p id="buildTag"></p>
 </section>
@@ -394,6 +417,8 @@ body.kb #shufRow{display:none}
       <button class="tool" data-t="bg"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 100 18c1.2 0 1.6-.8 1.6-1.5 0-1.2-1-1.4-1-2.5s.9-1.8 2-1.8h2A4.4 4.4 0 0021 10.7C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11.5" r="1.3" fill="currentColor"/><circle cx="10" cy="7.5" r="1.3" fill="currentColor"/><circle cx="15" cy="7.5" r="1.3" fill="currentColor"/></svg></i>Backdrop</button>
       <button class="tool" data-t="swap"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4"/><path d="M3 8h13"/><path d="M17 20l4-4-4-4"/><path d="M21 16H8"/></svg></i>Swap</button>
       <button class="tool" data-t="text"><i><b class="tt">T</b></i>Text</button>
+      <button class="tool" data-t="warp"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9q9-7 18 0M3 17q9-7 18 0"/><path d="M3 9v8M21 9v8"/></svg></i>Warp</button>
+      <button class="tool" data-t="layers"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg></i>Layers</button>
       <button class="tool" data-t="sound"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></i>Sound</button>
     </div>
     <div id="sheet">
@@ -483,6 +508,7 @@ function rng(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => { s ^=
 /* ---------- canvas geometry ---------- */
 function ratioOf(name, list) { const r = list.find(x => x[0] === name) || list[0]; return r[1] / r[2]; }
 function canvasSize() {
+  if (S.mode === 'sticker') return { W: LOGICAL, H: LOGICAL, SW: 0 };
   if (S.mode === 'slides') { const a = ratioOf(S.shape, SHAPES); return { W: LOGICAL * S.slides, H: LOGICAL / a, SW: LOGICAL }; }
   const a = ratioOf(S.ratio, RATIOS);
   return a >= 1 ? { W: LOGICAL * a, H: LOGICAL, SW: 0 } : { W: LOGICAL, H: LOGICAL / a, SW: 0 };
@@ -896,7 +922,10 @@ function drawTexts() {
   const { W, H } = canvasSize();
   S.texts.forEach((t, i) => {
     const e = mk('div', 'tx' + (i === S.sel && onEdit ? ' sel' : '')); e.dataset.ti = i;
-    e.textContent = t.text; styleTextEl(e, t, t.size * 10 * K);
+    if (hasWarp(t)) { // warped text is drawn by the same code the export uses
+      const d = Math.min(window.devicePixelRatio || 1, 3); const wp = warpText(t, t.size * 10 * K * d); const c = wp.c.cloneNode(); c.getContext('2d').drawImage(wp.c, 0, 0);
+      c.className = 'wcv'; c.style.width = wp.c.width / d + 'px'; c.style.height = wp.c.height / d + 'px'; e.classList.add('warped'); e.appendChild(c);
+    } else { e.textContent = t.text; styleTextEl(e, t, t.size * 10 * K); }
     e.style.left = t.x * W * K + 'px'; e.style.top = t.y * H * K + 'px'; if (t.rot) e.style.transform = 'translate(-50%,-50%) rotate(' + t.rot + 'deg)';
     const g = mk('div', 'grab'); g.dataset.grab = i; e.appendChild(g);
     board.appendChild(e);
@@ -1061,8 +1090,12 @@ stage.addEventListener('pointercancel', stageUp);
 $('#unzoom').addEventListener('click', () => { S.view = { z: 1, x: 0, y: 0 }; applyView(); });
 
 /* ---------- start screen + mode ---------- */
+const MODE_TEXTS = {}; // text sticker keeps its own texts, apart from collage/slides
 function setMode(m) {
-  S.mode = m; document.body.classList.toggle('m-collage', m === 'collage'); document.body.classList.toggle('m-slides', m === 'slides');
+  const wasSticker = S.mode === 'sticker', toSticker = m === 'sticker';
+  if (wasSticker !== toSticker) { MODE_TEXTS[wasSticker ? 's' : 'p'] = S.texts; S.texts = MODE_TEXTS[toSticker ? 's' : 'p'] || []; S.sel = -1; if (!S.texts.length) TDEF.color = toSticker ? '#000000' : '#FFFFFF'; }
+  S.mode = m; document.body.classList.toggle('m-collage', m === 'collage'); document.body.classList.toggle('m-slides', m === 'slides'); document.body.classList.toggle('m-sticker', toSticker);
+  if (toSticker) { S.view = { z: 1, x: 0, y: 0 }; return; }
   $('#modeBtn').textContent = (m === 'slides' ? 'Slides' : 'Collage') + ' ▾';
   if (m === 'slides') { S.slides = 3; S.shape = '4:5'; } else { S.ratio = '1:1'; }
   S.view = { z: 1, x: 0, y: 0 };
@@ -1078,6 +1111,7 @@ const SHARE_TXT = 'SCRLAJ: turn your photos and videos into one collage, or seam
   b.classList.remove('hide');
   b.onclick = async () => { if (native) { HOST.share(SHARE_TXT); return; } try { await navigator.share({ text: SHARE_TXT }); } catch (e) { } };
 })();
+$('#introSticker').onclick = () => { setMode('sticker'); showIntro(false); goEdit(); if (!S.texts.length) openSheet('text'); };
 $('#introSlides').onclick = () => { setMode('slides'); showIntro(false); startLibrary(); };
 $('#modeBtn').onclick = () => showIntro(true);
 (() => { const p = $('#placeholder');
@@ -1286,10 +1320,10 @@ $('#shuffle1').onclick = randomize;
 
 /* ---------- screens ---------- */
 function goEdit() {
-  if (!S.items.length) return;
+  if (!S.items.length && S.mode !== 'sticker') return;
   onEdit = true; $('#pick').classList.add('behind'); $('#edit').classList.remove('away');
   $('#swipeBtn').classList.toggle('hide', S.mode !== 'slides');
-  $('#editTitle').textContent = S.mode === 'slides' ? 'Slides' : 'Collage';
+  $('#editTitle').textContent = S.mode === 'slides' ? 'Slides' : S.mode === 'sticker' ? 'Sticker' : 'Collage';
   S.view = { z: 1, x: 0, y: 0 }; drawBoard(); setTimeout(drawBoard, 320);
   const seen = +(localStorage.getItem('sjTips') || 0); localStorage.setItem('sjTips', seen + 1);
   const tip = $('#tip'); tip.classList.toggle('gone', seen >= 3); tip.style.opacity = '';
@@ -1297,7 +1331,10 @@ function goEdit() {
 }
 function tipOn() { const t = $('#tip'); return !!t && !t.classList.contains('gone'); }
 function goPick() {
-  closeSheet(); onEdit = false; S.sel = -1; $('#pick').classList.remove('behind'); $('#edit').classList.add('away'); drawBoard(); setTimeout(drawBoard, 320);
+  if (S.mode === 'sticker') showIntro(true); // the sticker has no picking page: back goes to the start screen
+  closeSheet(); onEdit = false; S.sel = -1; $('#pick').classList.remove('behind'); $('#edit').classList.add('away');
+  if (S.mode === 'sticker') return;
+  drawBoard(); setTimeout(drawBoard, 320);
 }
 $('#goEdit').onclick = goEdit;
 $('#goBack').onclick = goPick;
@@ -1313,11 +1350,11 @@ $$('.tool').forEach(b => b.addEventListener('click', () => {
 $('#sheetDone').onclick = () => { const go = sheetName === 'quality'; closeSheet(); if (go) save(); };
 $('#sheetCancel').onclick = () => closeSheet();
 // Save asks for quality first; Proceed starts the save (Hale, 2026-12-07)
-function askSave() { if (busyNow || !S.items.length) return; openSheet('quality'); }
+function askSave() { if (busyNow) return; if (S.mode === 'sticker') { saveSticker(); return; } if (!S.items.length) return; openSheet('quality'); }
 function openSheet(name) {
   if (sheetName === 'swap' && name !== 'swap') swapEnd();
   sheetName = name; const dock = $('#dock'); dock.classList.add('open'); dock.classList.toggle('tall', name === 'text');
-  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', sound: 'Sound', quality: 'Save quality', swap: 'Swap' };
+  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', warp: 'Warp', layers: 'Layers', sound: 'Sound', quality: 'Save quality', swap: 'Swap' };
   $('#sheetTitle').textContent = titles[name] || '';
   const q = name === 'quality'; $('#sheetDone').textContent = q ? 'Proceed' : 'Done'; $('#sheetCancel').style.display = q ? 'block' : 'none';
   buildSheet(); drawBoard(); setTimeout(drawBoard, 270);
@@ -1349,7 +1386,7 @@ function fitDock() {
   const content = bot ? bot - br.top + B.scrollTop + (parseFloat(getComputedStyle(B).paddingBottom) || 0) : 0;
   const want = $('#sheetTop').offsetHeight + content + pb + 2;
   const h = Math.round(Math.min(window.innerHeight * 0.55, Math.max(150, want)));
-  if (Math.abs((parseFloat(dock.style.flexBasis) || 0) - h) > 2) { dock.style.flexBasis = h + 'px'; }
+  if (Math.abs((parseFloat(dock.style.flexBasis) || 0) - h) > 2) { dock.style.flexBasis = h + 'px'; if (onEdit) requestAnimationFrame(drawBoard); }
 }
 window.addEventListener('resize', () => { if (sheetName) fitDock(); });
 function optBtn(label, sub, on, fn, extra) {
@@ -1444,8 +1481,57 @@ const SHEETS = {
     n.textContent = (slides ? 'Each slide saves as its own file, in order, into the SCRLAJ album. ' : '') + 'Videos save as 1080p MP4 (H.264, 30 fps, AAC sound) that plays on every phone.' + (HOST ? '' : ' On iPhone and the web, video slides save as still pictures.');
     B.appendChild(n);
   },
-  text(B) { buildTextSheet(B); }
+  text(B) { buildTextSheet(B); },
+  warp(B) {
+    if (S.sel < 0 && S.texts.length) { S.sel = S.texts.length - 1; drawTexts(); }
+    const t = curText();
+    if (!t) { const n = mk('div', 'hint2'); n.textContent = 'Add a text first, then tap it to warp it.'; B.appendChild(n); return; }
+    const w = t.warp || (t.warp = { s: 'none', b: 50, h: 0, v: 0 });
+    const g = mk('div', 'warps');
+    WARPS.forEach(([k, name]) => {
+      const b = mk('button', w.s === k ? 'on' : ''); const c = mk('canvas'); c.width = 88; c.height = 52; warpIcon(c, k); b.appendChild(c);
+      const l = mk('span'); l.textContent = name; b.appendChild(l);
+      b.onclick = () => { w.s = k; if (k !== 'none' && !w.b && !w.h && !w.v) w.b = 50; buzz(); drawTexts(); buildSheet(); }; g.appendChild(b);
+    });
+    B.appendChild(g);
+    if (w.s !== 'none') {
+      const snap = v => Math.abs(v) <= 3 ? 0 : v;
+      B.appendChild(pctSlider('Bend', w.b, v => { w.b = snap(v); drawTexts(); }));
+      B.appendChild(pctSlider('Horizontal distortion', w.h, v => { w.h = snap(v); drawTexts(); }));
+      B.appendChild(pctSlider('Vertical distortion', w.v, v => { w.v = snap(v); drawTexts(); }));
+    }
+  },
+  layers(B) {
+    if (!S.texts.length) { const n = mk('div', 'hint2'); n.textContent = 'Add a text first. Each text is its own layer.'; B.appendChild(n); return; }
+    const L = mk('div', 'layers'); const n = S.texts.length;
+    for (let i = n - 1; i >= 0; i--) { // top of the list = in front
+      const t = S.texts[i]; const r = mk('div', 'ly' + (i === S.sel ? ' on' : ''));
+      const b = mk('b'); b.textContent = t.text.replace(/\s+/g, ' ').trim() || ' '; b.style.fontFamily = fontOf(t.font).fam; b.style.fontWeight = fontOf(t.font).w; r.appendChild(b);
+      const up = mk('button', null, '▲'); up.disabled = i === n - 1; up.setAttribute('aria-label', 'Bring forward');
+      const dn = mk('button', null, '▼'); dn.disabled = i === 0; dn.setAttribute('aria-label', 'Send backward');
+      const mv = d => e => { e.stopPropagation(); const j = i + d; const a = S.texts[i]; S.texts[i] = S.texts[j]; S.texts[j] = a; S.sel = j; buzz(); drawTexts(); buildSheet(); };
+      up.onclick = mv(1); dn.onclick = mv(-1); r.appendChild(up); r.appendChild(dn);
+      r.onclick = () => { S.sel = i; drawTexts(); buildSheet(); }; L.appendChild(r);
+    }
+    B.appendChild(L);
+    const h = mk('div', 'hint2'); h.textContent = 'The top of the list sits in front. Use the arrows to move a text forward or back.'; B.appendChild(h);
+  }
 };
+function pctSlider(name, val, fn) {
+  const l = slider(name, -100, 100, val || 0, v => { o.textContent = v + '%'; fn(v); }); const o = mk('em', 'pct'); o.textContent = (val || 0) + '%'; l.appendChild(o); l.classList.add('wl');
+  l.querySelector('input').addEventListener('change', e => { if (Math.abs(+e.target.value) <= 3) { e.target.value = 0; o.textContent = '0%'; } }); return l;
+}
+function warpIcon(c, k) { // small picture of the warp: a box with three lines, bent
+  const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); const hw = 26, hh = 13, b = k === 'none' ? 0 : 0.6;
+  const pt = (u, v) => { const p = k === 'none' ? [u * hw, v * hh] : warpPoint(k, b, 0, 0, u, v, hw, hh); return [p[0] + c.width / 2, p[1] + c.height / 2]; };
+  const line = (fu, n) => { x.beginPath(); for (let i = 0; i <= n; i++) { const p = fu(i / n); i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); } };
+  x.lineJoin = 'round'; x.strokeStyle = '#0E0E0E'; x.lineWidth = 2.2;
+  x.beginPath(); const N = 24; const ring = [];
+  for (let i = 0; i <= N; i++) ring.push(pt(i / N * 2 - 1, -1)); for (let i = 0; i <= N; i++) ring.push(pt(1, i / N * 2 - 1));
+  for (let i = N; i >= 0; i--) ring.push(pt(i / N * 2 - 1, 1)); for (let i = N; i >= 0; i--) ring.push(pt(-1, i / N * 2 - 1));
+  ring.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fillStyle = '#CDB088'; x.fill(); x.stroke();
+  x.lineWidth = 1.4; [-0.4, 0.1, 0.55].forEach(v => { line(f => pt(-0.7 + 1.4 * f, v), 16); x.stroke(); });
+}
 
 /* ---------- text tools ---------- */
 const TDEF = { font: 'classic', color: '#FFFFFF', style: 'plain', size: 8, boxAuto: true, boxColor: '#000000' };
@@ -1624,17 +1710,98 @@ function measureText(x, t, fs) {
   const lh = 1.2 * fs, px = 0.35 * fs, py = 0.2 * fs, bw = 0;
   return { lines, widths, asc, desc, lh, px, py, bw, w: Math.max(...widths, 0) + 2 * px + 2 * bw, h: lines.length * lh + 2 * py + 2 * bw };
 }
-function drawText(x, t, e, ox, W, H) {
-  const fs = t.size * 10 * e; const m = measureText(x, t, fs);
-  const cx = (t.x * W - ox) * e, cy = t.y * H * e; const L = cx - m.w / 2, T = cy - m.h / 2;
-  const box = boxColorOf(t);
-  x.save(); if (t.rot) { x.translate(cx, cy); x.rotate(t.rot * Math.PI / 180); x.translate(-cx, -cy); }
+// flat text centred on (cx, cy): box, outline and fill, no rotation
+function drawTextAt(x, t, fs, cx, cy) {
+  const m = measureText(x, t, fs); const L = cx - m.w / 2, T = cy - m.h / 2; const box = boxColorOf(t);
   if (t.style === 'box') { x.fillStyle = box; pathRound(x, L, T, m.w, m.h, 0.25 * fs); x.fill(); }
+  x.font = `${fontOf(t.font).w} ${fs}px ${fontOf(t.font).fam}`;
   x.fillStyle = t.color; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   const ol = t.style === 'border';
   if (ol) { x.strokeStyle = box; x.lineWidth = OUTLINE * 2 * fs; x.lineJoin = 'round'; x.miterLimit = 2; }
   m.lines.forEach((ln, i) => { const top = T + m.bw + m.py + i * m.lh; const y = top + (m.lh - (m.asc + m.desc)) / 2 + m.asc; if (ol) x.strokeText(ln, cx, y); x.fillText(ln, cx, y); });
+  return m;
+}
+function drawText(x, t, e, ox, W, H) {
+  const fs = t.size * 10 * e; const cx = (t.x * W - ox) * e, cy = t.y * H * e;
+  x.save(); if (t.rot) { x.translate(cx, cy); x.rotate(t.rot * Math.PI / 180); x.translate(-cx, -cy); }
+  if (hasWarp(t)) { const wp = warpText(t, fs); x.drawImage(wp.c, cx - wp.c.width / 2, cy - wp.c.height / 2); }
+  else drawTextAt(x, t, fs, cx, cy);
   x.restore();
+}
+
+/* ---------- warp (Hale 2026-12-08): 15 styles, each with Bend and Horizontal / Vertical distortion (-100..100) ---------- */
+const WARPS = [['none', 'None'], ['arc', 'Arc'], ['arcLower', 'Arc Lower'], ['arcUpper', 'Arc Upper'], ['arch', 'Arch'], ['bulge', 'Bulge'],
+  ['shellLower', 'Shell Lower'], ['shellUpper', 'Shell Upper'], ['flag', 'Flag'], ['wave', 'Wave'], ['fish', 'Fish'], ['rise', 'Rise'],
+  ['fisheye', 'Fisheye'], ['inflate', 'Inflate'], ['squeeze', 'Squeeze'], ['twist', 'Twist']];
+function hasWarp(t) { const w = t && t.warp; return !!(w && w.s && w.s !== 'none' && (w.b || w.h || w.v)); }
+// (u, v) in [-1, 1] (v = -1 is the top) -> point, in units where the flat text is hw wide each side and hh tall each side
+function warpPoint(s, b, H, V, u, v, hw, hh) {
+  let X = u * hw, Y = v * hh; const q = 1 - u * u;
+  switch (s) {
+    case 'arc': if (Math.abs(b) > 0.001) { const th = Math.abs(b) * Math.PI, sg = Math.sign(b), R = 2 * hw / th, ph = u * th / 2, r = R - sg * v * hh; X = r * Math.sin(ph); Y = sg * (R - r * Math.cos(ph)); } break;
+    case 'arcLower': Y += b * hh * q * (v + 1) / 2; break;
+    case 'arcUpper': Y -= b * hh * q * (1 - v) / 2; break;
+    case 'arch': Y -= b * hh * q; X *= 1 - 0.15 * Math.abs(b) * (b > 0 ? (v + 1) / 2 : (1 - v) / 2); break;
+    case 'bulge': Y *= 1 + b * q * 0.8; break;
+    case 'shellLower': Y += b * hh * q * (v + 1) / 2; X *= 1 - 0.3 * b * (1 - v) / 2; break;
+    case 'shellUpper': Y -= b * hh * q * (1 - v) / 2; X *= 1 - 0.3 * b * (v + 1) / 2; break;
+    case 'flag': Y += b * hh * 0.7 * Math.sin(Math.PI * u); break;
+    case 'wave': Y += b * hh * 0.6 * Math.sin(Math.PI * u) * (1 + 0.35 * v); X += b * hw * 0.06 * Math.sin(Math.PI * v); break;
+    case 'fish': Y *= 1 + b * 0.9 * q * (1 - 0.55 * u); break;
+    case 'rise': Y -= b * hh * 1.2 * Math.sin(Math.PI * u / 2) * (1 + 0.25 * v * Math.sign(u)); break;
+    case 'fisheye': { const d = Math.min(1, Math.hypot(u, v) / Math.SQRT2); const k = 1 + b * 0.7 * (1 - d * d); X *= k; Y *= k; } break;
+    case 'inflate': X *= 1 + b * 0.35 * (1 - v * v); Y *= 1 + b * 0.8 * q; break;
+    case 'squeeze': X *= 1 - b * 0.45 * (1 - v * v); Y *= 1 + b * 0.35 * q; break;
+    case 'twist': { const d = Math.min(1, Math.hypot(u, v) / Math.SQRT2); const a = b * Math.PI * 0.6 * (1 - d); const xr = u * hw, yr = v * hh; X = xr * Math.cos(a) - yr * Math.sin(a); Y = xr * Math.sin(a) + yr * Math.cos(a); } break;
+  }
+  // distortion: perspective taper (horizontal = one side taller, vertical = top or bottom wider)
+  if (H) { const k = 1 + H * 0.75 * clamp(X / hw, -1.6, 1.6); Y *= Math.max(0.1, k); X *= 1 - Math.abs(H) * 0.12; }
+  if (V) { const k = 1 + V * 0.75 * clamp(Y / hh, -1.6, 1.6); X *= Math.max(0.1, k); Y *= 1 - Math.abs(V) * 0.12; }
+  return [X, Y];
+}
+// textured triangle: maps source triangle (s0,s1,s2) of img onto destination (d0,d1,d2)
+function triDraw(x, img, s0, s1, s2, d0, d1, d2) {
+  const cx = (d0[0] + d1[0] + d2[0]) / 3, cy = (d0[1] + d1[1] + d2[1]) / 3; const grow = p => { const dx = p[0] - cx, dy = p[1] - cy, l = Math.hypot(dx, dy) || 1; return [p[0] + dx / l * 0.7, p[1] + dy / l * 0.7]; };
+  const D0 = grow(d0), D1 = grow(d1), D2 = grow(d2);
+  const den = s0[0] * (s1[1] - s2[1]) + s1[0] * (s2[1] - s0[1]) + s2[0] * (s0[1] - s1[1]); if (Math.abs(den) < 1e-9) return;
+  const a = (d0[0] * (s1[1] - s2[1]) + d1[0] * (s2[1] - s0[1]) + d2[0] * (s0[1] - s1[1])) / den;
+  const c = (d0[0] * (s2[0] - s1[0]) + d1[0] * (s0[0] - s2[0]) + d2[0] * (s1[0] - s0[0])) / den;
+  const ex = (d0[0] * (s1[0] * s2[1] - s2[0] * s1[1]) + d1[0] * (s2[0] * s0[1] - s0[0] * s2[1]) + d2[0] * (s0[0] * s1[1] - s1[0] * s0[1])) / den;
+  const bb = (d0[1] * (s1[1] - s2[1]) + d1[1] * (s2[1] - s0[1]) + d2[1] * (s0[1] - s1[1])) / den;
+  const dd = (d0[1] * (s2[0] - s1[0]) + d1[1] * (s0[0] - s2[0]) + d2[1] * (s1[0] - s0[0])) / den;
+  const fy = (d0[1] * (s1[0] * s2[1] - s2[0] * s1[1]) + d1[1] * (s2[0] * s0[1] - s0[0] * s2[1]) + d2[1] * (s0[0] * s1[1] - s1[0] * s0[1])) / den;
+  x.save(); x.beginPath(); x.moveTo(D0[0], D0[1]); x.lineTo(D1[0], D1[1]); x.lineTo(D2[0], D2[1]); x.closePath(); x.clip();
+  x.transform(a, bb, c, dd, ex, fy); x.drawImage(img, 0, 0); x.restore();
+}
+// one mesh cell: clip to the (slightly grown) quad, map with the affine of its top-left, top-right and bottom-left corners
+function quadDraw(x, img, s0, s1, s3, d0, d1, d2, d3) {
+  const cx = (d0[0] + d1[0] + d2[0] + d3[0]) / 4, cy = (d0[1] + d1[1] + d2[1] + d3[1]) / 4;
+  const g = p => { const dx = p[0] - cx, dy = p[1] - cy, l = Math.hypot(dx, dy) || 1; return [p[0] + dx / l * 0.9, p[1] + dy / l * 0.9]; };
+  const Q = [d0, d1, d2, d3].map(g);
+  const sw = s1[0] - s0[0], sh = s3[1] - s0[1]; if (!sw || !sh) return;
+  const a = (d1[0] - d0[0]) / sw, bb = (d1[1] - d0[1]) / sw, c = (d3[0] - d0[0]) / sh, dd = (d3[1] - d0[1]) / sh;
+  x.save(); x.beginPath(); x.moveTo(Q[0][0], Q[0][1]); for (let k = 1; k < 4; k++) x.lineTo(Q[k][0], Q[k][1]); x.closePath(); x.clip();
+  x.transform(a, bb, c, dd, d0[0] - a * s0[0] - c * s0[1], d0[1] - bb * s0[0] - dd * s0[1]); x.drawImage(img, 0, 0); x.restore();
+}
+// returns {c} : a canvas holding the warped text, centred on its own middle
+const warpCache = new Map();
+function warpText(t, fs) {
+  const w = t.warp; const key = [t.text, t.font, t.color, t.style, boxColorOf(t), Math.round(fs * 4), w.s, w.b, w.h, w.v].join('|');
+  if (warpCache.has(key)) return warpCache.get(key);
+  const mc = document.createElement('canvas').getContext('2d'); const m = measureText(mc, t, fs);
+  const pad = Math.ceil(fs * 0.1); const fw = Math.max(2, Math.ceil(m.w + pad * 2)), fh = Math.max(2, Math.ceil(m.h + pad * 2));
+  const flat = document.createElement('canvas'); flat.width = fw; flat.height = fh; drawTextAt(flat.getContext('2d'), t, fs, fw / 2, fh / 2);
+  const NX = 48, NY = 12, hw = fw / 2, hh = fh / 2, b = (w.b || 0) / 100, H = (w.h || 0) / 100, V = (w.v || 0) / 100;
+  const P = []; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let j = 0; j <= NY; j++) { const row = []; for (let i = 0; i <= NX; i++) { const p = warpPoint(w.s, b, H, V, i / NX * 2 - 1, j / NY * 2 - 1, hw, hh); row.push(p); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } P.push(row); }
+  const cw = Math.max(2, Math.ceil(x1 - x0 + 4)), ch = Math.max(2, Math.ceil(y1 - y0 + 4)); const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+  const x = c.getContext('2d'); const ox = -x0 + 2 + (cw - (x1 - x0 + 4)) / 2, oy = -y0 + 2 + (ch - (y1 - y0 + 4)) / 2;
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const sx0 = i / NX * fw, sx1 = (i + 1) / NX * fw, sy0 = j / NY * fh, sy1 = (j + 1) / NY * fh;
+    const d = (a, bq) => [P[bq][a][0] + ox, P[bq][a][1] + oy];
+    quadDraw(x, flat, [sx0, sy0], [sx1, sy0], [sx0, sy1], d(i, j), d(i + 1, j), d(i + 1, j + 1), d(i, j + 1));
+  }
+  const out = { c }; if (warpCache.size > 40) warpCache.clear(); warpCache.set(key, out); return out;
 }
 function drawTile(x, it, src, r, e, ox) {
   const c = coverRect(r, it.ar, it.crop); const rad = Math.min(S.radius, r.w / 2, r.h / 2) * e;
@@ -1801,6 +1968,34 @@ function done(what, stills) {
   else { offerWebSave(); if (stills) setTimeout(() => note('Video slides are saved as still pictures here', 3000), 2600); }
 }
 $('#saveBtn').onclick = askSave;
+
+/* ---------- text sticker: one see-through PNG, cropped to the texts ---------- */
+function stickerBounds(e) { // in output pixels for scale e (logical -> px)
+  const { W, H } = canvasSize(); const mc = document.createElement('canvas').getContext('2d'); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  S.texts.forEach(t => {
+    if (!String(t.text).trim()) return;
+    const fs = t.size * 10 * e; let w, h;
+    if (hasWarp(t)) { const wp = warpText(t, fs); w = wp.c.width; h = wp.c.height; } else { const m = measureText(mc, t, fs); w = m.w + fs * 0.2; h = m.h + fs * 0.2; }
+    const a = (t.rot || 0) * Math.PI / 180, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a)); const bw = w * ca + h * sa, bh = w * sa + h * ca;
+    const cx = t.x * W * e, cy = t.y * H * e; x0 = Math.min(x0, cx - bw / 2); x1 = Math.max(x1, cx + bw / 2); y0 = Math.min(y0, cy - bh / 2); y1 = Math.max(y1, cy + bh / 2);
+  });
+  return x1 > x0 ? { x: Math.floor(x0) - 8, y: Math.floor(y0) - 8, w: Math.ceil(x1 - x0) + 16, h: Math.ceil(y1 - y0) + 16 } : null;
+}
+async function saveSticker() {
+  if (busyNow) return;
+  if (!S.texts.some(t => String(t.text).trim())) { note('Add some text first'); openSheet('text'); return; }
+  S.sel = -1; drawTexts(); closeSheet(); wait(true, 'Saving your sticker…', null);
+  try {
+    await fontsReady();
+    const { W, H } = canvasSize(); let e = 2; let b = stickerBounds(e); // 2 px per unit: a full-width sticker is about 2000 px
+    const cap = 3000; if (Math.max(b.w, b.h) > cap) { e *= cap / Math.max(b.w, b.h); b = stickerBounds(e); }
+    const c = document.createElement('canvas'); c.width = b.w; c.height = b.h; const x = c.getContext('2d');
+    x.translate(-b.x, -b.y); S.texts.forEach(t => { if (String(t.text).trim()) drawText(x, t, e, 0, W, H); });
+    const blob = await canvasBlob(c, 'image/png'); c.width = c.height = 1;
+    await saveBlob(blob, 'SCRLAJ_sticker_' + stamp() + '.png', 'image/png');
+    wait(false); done('Sticker', 0);
+  } catch (er) { hlog('sticker save failed ' + (er && er.stack || er)); wait(false); note('Could not save: ' + (er && er.message || er), 4000); }
+}
 
 /* ---------- web / iPhone: collect files, then one Save to Photos share sheet ---------- */
 const WEBQ = [];

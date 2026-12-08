@@ -1,6 +1,10 @@
 /* ---------- start screen + mode ---------- */
+const MODE_TEXTS = {}; // text sticker keeps its own texts, apart from collage/slides
 function setMode(m) {
-  S.mode = m; document.body.classList.toggle('m-collage', m === 'collage'); document.body.classList.toggle('m-slides', m === 'slides');
+  const wasSticker = S.mode === 'sticker', toSticker = m === 'sticker';
+  if (wasSticker !== toSticker) { MODE_TEXTS[wasSticker ? 's' : 'p'] = S.texts; S.texts = MODE_TEXTS[toSticker ? 's' : 'p'] || []; S.sel = -1; if (!S.texts.length) TDEF.color = toSticker ? '#000000' : '#FFFFFF'; }
+  S.mode = m; document.body.classList.toggle('m-collage', m === 'collage'); document.body.classList.toggle('m-slides', m === 'slides'); document.body.classList.toggle('m-sticker', toSticker);
+  if (toSticker) { S.view = { z: 1, x: 0, y: 0 }; return; }
   $('#modeBtn').textContent = (m === 'slides' ? 'Slides' : 'Collage') + ' ▾';
   if (m === 'slides') { S.slides = 3; S.shape = '4:5'; } else { S.ratio = '1:1'; }
   S.view = { z: 1, x: 0, y: 0 };
@@ -16,6 +20,7 @@ const SHARE_TXT = 'SCRLAJ: turn your photos and videos into one collage, or seam
   b.classList.remove('hide');
   b.onclick = async () => { if (native) { HOST.share(SHARE_TXT); return; } try { await navigator.share({ text: SHARE_TXT }); } catch (e) { } };
 })();
+$('#introSticker').onclick = () => { setMode('sticker'); showIntro(false); goEdit(); if (!S.texts.length) openSheet('text'); };
 $('#introSlides').onclick = () => { setMode('slides'); showIntro(false); startLibrary(); };
 $('#modeBtn').onclick = () => showIntro(true);
 (() => { const p = $('#placeholder');

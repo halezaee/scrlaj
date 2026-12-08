@@ -33,6 +33,10 @@
     <svg viewBox="0 0 96 96" aria-hidden="true"><g fill="#FFFFFF" stroke="#0E0E0E" stroke-opacity=".45" stroke-width="1.6" stroke-dasharray="3.5 3"><rect x="2" y="16" width="31" height="54" rx="5"/><rect x="33" y="16" width="31" height="54"/><rect x="64" y="16" width="31" height="54" rx="5"/></g><rect x="8" y="22" width="44" height="24" rx="4" fill="#CDB088"/><rect x="56" y="38" width="33" height="26" rx="4" fill="#0E0E0E" opacity=".2"/><rect x="8" y="51" width="24" height="13" rx="3" fill="#CDB088"/><rect x="36" y="78" width="12" height="5" rx="2.5" fill="#0E0E0E"/><circle cx="54.5" cy="80.5" r="2.5" fill="#FFFFFF"/><circle cx="62.5" cy="80.5" r="2.5" fill="#FFFFFF"/></svg>
     <span><b>Instagram slides</b><small>One seamless picture over 2–10 swipeable slides. Each video gets a slide of its own.</small></span>
   </button>
+  <button class="pickmode sticker" id="introSticker">
+    <svg viewBox="0 0 96 96" aria-hidden="true"><defs><pattern id="chk" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#FFFFFF"/><rect width="6" height="6" fill="#E9E4DA"/><rect x="6" y="6" width="6" height="6" fill="#E9E4DA"/></pattern></defs><rect x="2" y="2" width="92" height="92" rx="14" fill="url(#chk)"/><path d="M14 56 Q48 22 82 56" fill="none" stroke="#CDB088" stroke-width="3" stroke-dasharray="4 4" opacity=".7"/><text x="48" y="58" text-anchor="middle" font-family="Archivo Black,system-ui,sans-serif" font-weight="900" font-size="27" fill="#0E0E0E" stroke="#FFFFFF" stroke-width="5" paint-order="stroke" transform="rotate(-8 48 52)">Hey!</text><text x="70" y="84" font-size="20" text-anchor="middle">✨</text></svg>
+    <span><b>Text sticker</b><small>Your words and emoji on a see-through background, ready for any status.</small></span>
+  </button>
   <p id="buildTag"></p>
 </section>
 
@@ -80,6 +84,8 @@
       <button class="tool" data-t="bg"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 100 18c1.2 0 1.6-.8 1.6-1.5 0-1.2-1-1.4-1-2.5s.9-1.8 2-1.8h2A4.4 4.4 0 0021 10.7C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11.5" r="1.3" fill="currentColor"/><circle cx="10" cy="7.5" r="1.3" fill="currentColor"/><circle cx="15" cy="7.5" r="1.3" fill="currentColor"/></svg></i>Backdrop</button>
       <button class="tool" data-t="swap"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4"/><path d="M3 8h13"/><path d="M17 20l4-4-4-4"/><path d="M21 16H8"/></svg></i>Swap</button>
       <button class="tool" data-t="text"><i><b class="tt">T</b></i>Text</button>
+      <button class="tool" data-t="warp"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9q9-7 18 0M3 17q9-7 18 0"/><path d="M3 9v8M21 9v8"/></svg></i>Warp</button>
+      <button class="tool" data-t="layers"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg></i>Layers</button>
       <button class="tool" data-t="sound"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></i>Sound</button>
     </div>
     <div id="sheet">

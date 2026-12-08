@@ -83,6 +83,7 @@ header.edit h1{flex:1;margin:0;text-align:center;font-size:20px;font-weight:800}
 #divLine{position:absolute;z-index:7;background:var(--accent);border-radius:3px;box-shadow:0 0 0 2px rgba(255,255,255,.75);display:none;pointer-events:none}
 /* text on board */
 .tx{position:absolute;transform:translate(-50%,-50%);white-space:pre;text-align:center;line-height:1.2;padding:.2em .35em;border-radius:.25em;z-index:5;font-weight:800;border:0 solid transparent}
+.tx.warped{padding:0;background:none;line-height:0}.tx .wcv{display:block;pointer-events:none}
 .tx.sel{outline:2px dashed var(--accent);outline-offset:3px}
 .tx .grab{position:absolute;right:-17px;bottom:-17px;width:28px;height:28px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);display:none}
 .tx.sel .grab{display:block}
@@ -135,7 +136,7 @@ body.kb #sheetBody>:not(.tedit){display:none}
 .tool i svg{width:26px;height:26px}
 .tool:active i{transform:scale(.92);background:var(--accent);color:var(--bg)}
 .tool .tt{font:700 28px Georgia,serif}.tool .hd{font:800 15px system-ui,sans-serif}
-body.m-collage .tool[data-t=slides],body.m-slides .tool[data-t=ratio],body.m-slides .tool[data-t=layout],body.novid .tool[data-t=sound]{display:none}
+body:not(.m-sticker) .tool[data-t=warp],body:not(.m-sticker) .tool[data-t=layers],body.m-sticker .tool:not([data-t=text]):not([data-t=warp]):not([data-t=layers]),body.m-sticker #shufRow,body.m-sticker #tip,body.m-collage .tool[data-t=slides],body.m-slides .tool[data-t=ratio],body.m-slides .tool[data-t=layout],body.novid .tool[data-t=sound]{display:none}
 #sheet{position:absolute;inset:0;background:var(--surface);border-radius:28px 28px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .25s}
 #dock.open #sheet{transform:none}
 #dock.open #toolRow{transform:translateY(-30%);opacity:0;pointer-events:none}
@@ -292,3 +293,21 @@ body.kb #shufRow{display:none}
 @media (max-width:380px) and (orientation:portrait){.tool{font-size:9.2px;letter-spacing:-.3px}.tool i{width:40px;height:40px}#toolRow{padding:0 3px}}
 @media (orientation:portrait){#sheetBody .hrow{flex-wrap:wrap;justify-content:center;overflow:visible;row-gap:8px}}
 @media (orientation:portrait){#sheetBody .fonts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible}#sheetBody .fnt{min-width:0;width:auto}}
+
+/* text sticker mode (Hale 2026-12-08): see-through board, three tools */
+body.m-sticker #board{background-color:#fff!important;background-image:linear-gradient(45deg,#E9E4DA 25%,transparent 25%,transparent 75%,#E9E4DA 75%),linear-gradient(45deg,#E9E4DA 25%,transparent 25%,transparent 75%,#E9E4DA 75%)!important;background-size:24px 24px!important;background-position:0 0,12px 12px!important}
+#introSticker{background:#0E0E0E;color:#fff}#introSticker small{color:rgba(255,255,255,.72)}
+@media (orientation:portrait){#intro{gap:11px}#intro .pickmode{padding:14px 16px}.pickmode svg{flex-basis:76px;height:76px}#intro .brand.big .logo svg{width:60px;height:60px}}
+@media (orientation:portrait) and (max-height:760px){#intro h2{margin:0 0 2px;font-size:20px}.pickmode svg{flex-basis:62px;height:62px;width:62px}#intro .pickmode{padding:12px 14px}#intro .pickmode small{font-size:12.5px}}
+@media (orientation:landscape) and (min-aspect-ratio:5/4){#intro{grid-template-columns:repeat(3,minmax(0,300px))}#intro .brand.big,#intro h2{grid-column:1/4}}
+.warps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:2px}
+.warps button{border:0;border-radius:12px;background:var(--raised);padding:6px 2px 5px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:700;color:var(--fg);white-space:nowrap}
+.warps button.on{background:var(--accent)}.warps canvas{width:44px;height:26px}
+.layers{display:flex;flex-direction:column;gap:6px;padding:2px}
+.layers .ly{display:flex;align-items:center;gap:8px;border-radius:14px;background:var(--raised);padding:6px 6px 6px 12px}
+.layers .ly.on{box-shadow:0 0 0 2px var(--accent) inset}
+.layers .ly b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:17px;font-weight:400}
+.layers .ly button{width:38px;height:34px;border:0;border-radius:10px;background:#fff;font-size:15px;font-weight:800;color:var(--fg)}
+.layers .ly button:disabled{opacity:.3}
+.slider.wl{flex-wrap:wrap;row-gap:0;margin:8px 6px}.slider.wl span{flex:1 1 auto}.slider.wl em{font-style:normal;color:var(--muted);font-size:13px}.slider.wl input{flex:1 1 100%;order:3}
+@media (orientation:landscape) and (min-aspect-ratio:5/4){#intro{padding-bottom:calc(78px + env(safe-area-inset-bottom))}}

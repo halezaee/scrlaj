@@ -70,6 +70,7 @@ function rng(seed) { let s = (seed * 2654435761) >>> 0 || 1; return () => { s ^=
 /* ---------- canvas geometry ---------- */
 function ratioOf(name, list) { const r = list.find(x => x[0] === name) || list[0]; return r[1] / r[2]; }
 function canvasSize() {
+  if (S.mode === 'sticker') return { W: LOGICAL, H: LOGICAL, SW: 0 };
   if (S.mode === 'slides') { const a = ratioOf(S.shape, SHAPES); return { W: LOGICAL * S.slides, H: LOGICAL / a, SW: LOGICAL }; }
   const a = ratioOf(S.ratio, RATIOS);
   return a >= 1 ? { W: LOGICAL * a, H: LOGICAL, SW: 0 } : { W: LOGICAL, H: LOGICAL / a, SW: 0 };
