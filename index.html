@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="sj-build" content="1796726267">
+<meta name="sj-build" content="1796733502">
 <meta name="sj-native" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="author" content="Hale Irwin">
@@ -918,20 +918,43 @@ function styleTextEl(e, t, px) {
   e.style.webkitTextStroke = ol ? (OUTLINE * 2) + 'em ' + boxColorOf(t) : '0px transparent';
   e.style.paintOrder = ol ? 'stroke fill' : 'normal'; e.style.strokeLinejoin = 'round';
 }
+// Text layer. Elements are reused: a move only sets left/top, and the look
+// (font, colour, warp) is rebuilt only when it changed. Fast enough for iPhone.
+let txDraft = false, txRaf = 0, txIdle = 0;
+function txLookKey(t, d) { const w = t.warp || {}; return [t.text, t.font, t.color, t.style, boxColorOf(t), t.size, K, d, w.s, w.b, w.h, w.v, txDraft && hasWarp(t) ? 'draft' : ''].join('|'); }
 function drawTexts() {
   const kd = $('#stkDel'); if (kd) kd.classList.toggle('nosel', !(S.sel >= 0 && S.texts[S.sel]));
-  board.querySelectorAll('.tx').forEach(e => e.remove());
-  const { W, H } = canvasSize();
+  const { W, H } = canvasSize(); const d = Math.min(window.devicePixelRatio || 1, 3);
+  const old = board.querySelectorAll('.tx'); const pool = new Map(); old.forEach(e => { if (e._t) pool.set(e._t, e); else e.remove(); });
+  const list = [];
   S.texts.forEach((t, i) => {
-    const e = mk('div', 'tx' + (i === S.sel && onEdit ? ' sel' : '')); e.dataset.ti = i;
-    if (hasWarp(t)) { // warped text is drawn by the same code the export uses
-      const d = Math.min(window.devicePixelRatio || 1, 3); const wp = warpText(t, t.size * 10 * K * d); const c = wp.c.cloneNode(); c.getContext('2d').drawImage(wp.c, 0, 0);
-      c.className = 'wcv'; c.style.width = wp.c.width / d + 'px'; c.style.height = wp.c.height / d + 'px'; e.classList.add('warped'); e.appendChild(c);
-    } else { e.textContent = t.text; styleTextEl(e, t, t.size * 10 * K); }
-    e.style.left = t.x * W * K + 'px'; e.style.top = t.y * H * K + 'px'; if (t.rot) e.style.transform = 'translate(-50%,-50%) rotate(' + t.rot + 'deg)';
-    const g = mk('div', 'grab'); g.dataset.grab = i; e.appendChild(g);
-    board.appendChild(e);
+    let e = pool.get(t); pool.delete(t);
+    if (!e) { e = mk('div', 'tx'); e._t = t; }
+    e.dataset.ti = i; e.classList.toggle('sel', i === S.sel && onEdit);
+    const key = txLookKey(t, d);
+    if (e._key !== key) {
+      e._key = key; e.textContent = ''; e.removeAttribute('style');
+      if (hasWarp(t)) { // warped text is drawn by the same code the export uses
+        const wp = warpText(t, t.size * 10 * K * (txDraft ? 1 : d), txDraft); let c = wp.c;
+        if (c.parentNode) { const c2 = c.cloneNode(); c2.getContext('2d').drawImage(c, 0, 0); c = c2; }
+        const sc = txDraft ? 1 : d; c.className = 'wcv'; c.style.width = c.width / sc + 'px'; c.style.height = c.height / sc + 'px'; e.classList.add('warped'); e.appendChild(c);
+      } else { e.classList.remove('warped'); e.textContent = t.text; styleTextEl(e, t, t.size * 10 * K); }
+      const g = mk('div', 'grab'); g.dataset.grab = i; e.appendChild(g);
+    } else { const g = e.querySelector('.grab'); if (g) g.dataset.grab = i; }
+    e.style.left = t.x * W * K + 'px'; e.style.top = t.y * H * K + 'px'; e.style.transform = t.rot ? 'translate(-50%,-50%) rotate(' + t.rot + 'deg)' : '';
+    list.push(e);
   });
+  pool.forEach(e => e.remove());
+  // keep DOM order = layer order; only re-append when it is wrong
+  const now = [...board.querySelectorAll('.tx')]; if (now.length !== list.length || now.some((e, k) => e !== list[k])) list.forEach(e => board.appendChild(e));
+}
+// live changes (drag, pinch, sliders, typing): at most one redraw per frame,
+// warped text in a quick draft while the finger moves, sharp again 180 ms after it stops
+function liveTexts(look) {
+  if (!txRaf) txRaf = requestAnimationFrame(() => { txRaf = 0; drawTexts(); });
+  if (!look) return;
+  txDraft = true; clearTimeout(txIdle);
+  txIdle = setTimeout(() => { txDraft = false; drawTexts(); }, 180);
 }
 
 /* ---------- touch on the board: pan/zoom inside tiles, swap, dividers, text, stage zoom ---------- */
@@ -1006,7 +1029,7 @@ function stageMove(e) {
   if (G.type === 'zoom' && pts.length >= 2) {
     const it = S.items[G.i]; it.crop.z = clamp(G.z0 * dist(pts[0], pts[1]) / G.d0, 1, 6); drawBoard(); return;
   }
-  if (G.type === 'tpinch' && pts.length >= 2) { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(pts[0], pts[1]) / G.d0, 2, 45); drawTexts(); return; }
+  if (G.type === 'tpinch' && pts.length >= 2) { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(pts[0], pts[1]) / G.d0, 2, 45); liveTexts(true); return; }
   if (G.type === 'vzoom' && pts.length >= 2) {
     const v = S.view; const m = mid(pts[0], pts[1]); v.z = clamp(G.z0 * dist(pts[0], pts[1]) / G.d0, 1, 8);
     if (v.z <= 1.01) { v.z = 1; v.x = 0; v.y = 0; } else { v.x = m.x - G.C0.x - v.z * G.q.x; v.y = m.y - G.C0.y - v.z * G.q.y; }
@@ -1024,9 +1047,9 @@ function stageMove(e) {
   if (G.type === 'tmove') {
     const t = S.texts[G.i]; const { W, H } = canvasSize();
     t.x = clamp(t.x + (p.x - G.last.x) / W, 0, 1); t.y = clamp(t.y + (p.y - G.last.y) / H, 0, 1); G.last = p;
-    if (Math.hypot(e.clientX - G.start.x, e.clientY - G.start.y) > 6) G.moved = true; drawTexts(); return;
+    if (Math.hypot(e.clientX - G.start.x, e.clientY - G.start.y) > 6) G.moved = true; liveTexts(false); return;
   }
-  if (G.type === 'tsize') { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(G.c, p) / G.d0, 2, 45); drawTexts(); return; }
+  if (G.type === 'tsize') { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(G.c, p) / G.d0, 2, 45); liveTexts(true); return; }
   if (G.type === 'tile') {
     if (!G.moved && Math.hypot(e.clientX - G.start.x, e.clientY - G.start.y) > 7) { G.moved = true; clearTimeout(G.timer); }
     if (!G.moved) return;
@@ -1503,9 +1526,9 @@ const SHEETS = {
     B.appendChild(g);
     if (w.s !== 'none') {
       const snap = v => Math.abs(v) <= 3 ? 0 : v;
-      B.appendChild(pctSlider('Bend', w.b, v => { w.b = snap(v); drawTexts(); }));
-      B.appendChild(pctSlider('Horizontal distortion', w.h, v => { w.h = snap(v); drawTexts(); }));
-      B.appendChild(pctSlider('Vertical distortion', w.v, v => { w.v = snap(v); drawTexts(); }));
+      B.appendChild(pctSlider('Bend', w.b, v => { w.b = snap(v); liveTexts(true); }));
+      B.appendChild(pctSlider('Horizontal distortion', w.h, v => { w.h = snap(v); liveTexts(true); }));
+      B.appendChild(pctSlider('Vertical distortion', w.v, v => { w.v = snap(v); liveTexts(true); }));
     }
   },
   layers(B) {
@@ -1561,7 +1584,7 @@ function buildTextSheet(B) {
   const t = curText(); const src = t || TDEF;
   const row = mk('div', 'tedit'); const ta = mk('textarea'); ta.placeholder = 'Type your text (Enter for a new line)'; ta.value = t ? t.text : '';
   const add = mk('button', 'pill', t ? '+ New' : 'Add');
-  ta.oninput = () => { const c = curText(); if (c) { c.text = ta.value || ' '; refreshAuto(c); drawTexts(); refreshFontPreviews(); } };
+  ta.oninput = () => { const c = curText(); if (c) { c.text = ta.value || ' '; refreshAuto(c); liveTexts(true); refreshFontPreviews(); } };
   add.onclick = () => {
     if (curText()) { S.sel = -1; drawTexts(); buildSheet(); setTimeout(() => $('#sheetBody textarea').focus(), 50); return; }
     const v = ta.value.trim(); if (!v) { ta.focus(); note('Type something first'); return; }
@@ -1599,7 +1622,7 @@ function buildTextSheet(B) {
     B.appendChild(g2);
   }
   B.appendChild(slider('Size', 2, 45, Math.round(src.size), v => setT('size', v)));
-  if (t) B.appendChild(slider('Rotate', 0, 360, Math.round(t.rot || 0), v => { const x = curText(); if (!x) return; for (const q of [0, 90, 180, 270, 360]) if (Math.abs(v - q) <= 3) v = q; x.rot = v % 360; drawTexts(); }));
+  if (t) B.appendChild(slider('Rotate', 0, 360, Math.round(t.rot || 0), v => { const x = curText(); if (!x) return; for (const q of [0, 90, 180, 270, 360]) if (Math.abs(v - q) <= 3) v = q; x.rot = v % 360; liveTexts(false); }));
   if (t) { const d = mk('div', 'qline'); const del = mk('button', 'pill danger', 'Delete this text'); del.onclick = () => { S.texts.splice(S.sel, 1); S.sel = -1; drawTexts(); buildSheet(); }; d.appendChild(del); B.appendChild(d); }
   else { const n = mk('div', 'hint2'); n.textContent = 'Tip: drag text anywhere (even across slides). Pull the corner dot or pinch to resize. Tap a text twice to edit it.'; B.appendChild(n); }
   if (!t && !S.texts.length) { const x = $('#sheetBody textarea'); if (x && sheetName === 'text') try { x.focus({ preventScroll: true }); } catch (e) { x.focus(); } }
@@ -1607,12 +1630,16 @@ function buildTextSheet(B) {
 function previewWord() { const t = curText(); const s = t ? t.text.split('\n')[0].trim() : ''; return s ? (s.length > 12 ? s.slice(0, 11) + '…' : s) : 'Aa'; }
 function refreshFontPreviews() { }
 /* font buttons always preview "Scrlaj 123", shrunk until it fits inside its button */
+const fitFontMemo = new Map(); // preview size per font + room, so reopening the sheet skips the measuring loop
 function fitFontPreviews() {
   $$('#sheetBody .fnt b').forEach(b => {
-    const box = b.parentNode; const cs = getComputedStyle(box);
-    const room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 8; if (room <= 0) return;
+    const box = b.parentNode; const room = box.clientWidth - 24 - 8; if (room <= 0) return;
+    const key = b.style.fontFamily + b.style.fontWeight + '|' + room + '|' + (document.fonts ? document.fonts.status : '');
+    const hit = fitFontMemo.get(key); if (hit) { if (b.style.fontSize !== hit + 'px') b.style.fontSize = hit + 'px'; return; }
+    const cs = getComputedStyle(box); const r = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 8;
     let px = 18; b.style.fontSize = px + 'px';
-    while (px > 9 && b.getBoundingClientRect().width > room) { px -= 0.5; b.style.fontSize = px + 'px'; }
+    while (px > 9 && b.getBoundingClientRect().width > r) { px -= 0.5; b.style.fontSize = px + 'px'; }
+    fitFontMemo.set(key, px);
   });
 }
 function swatch(look, bgUrl, on, fn) {
@@ -1788,17 +1815,20 @@ function quadDraw(x, img, s0, s1, s3, d0, d1, d2, d3) {
   const sw = s1[0] - s0[0], sh = s3[1] - s0[1]; if (!sw || !sh) return;
   const a = (d1[0] - d0[0]) / sw, bb = (d1[1] - d0[1]) / sw, c = (d3[0] - d0[0]) / sh, dd = (d3[1] - d0[1]) / sh;
   x.save(); x.beginPath(); x.moveTo(Q[0][0], Q[0][1]); for (let k = 1; k < 4; k++) x.lineTo(Q[k][0], Q[k][1]); x.closePath(); x.clip();
-  x.transform(a, bb, c, dd, d0[0] - a * s0[0] - c * s0[1], d0[1] - bb * s0[0] - dd * s0[1]); x.drawImage(img, 0, 0); x.restore();
+  x.transform(a, bb, c, dd, d0[0] - a * s0[0] - c * s0[1], d0[1] - bb * s0[0] - dd * s0[1]);
+  // copy only this cell's slice (plus a 2 px margin), not the whole picture: much faster on iPhone
+  const mx = 2, ax = Math.max(0, Math.floor(s0[0] - mx)), ay = Math.max(0, Math.floor(s0[1] - mx)), bx = Math.min(img.width, Math.ceil(s1[0] + mx)), by = Math.min(img.height, Math.ceil(s3[1] + mx));
+  if (bx > ax && by > ay) x.drawImage(img, ax, ay, bx - ax, by - ay, ax, ay, bx - ax, by - ay); x.restore();
 }
 // returns {c} : a canvas holding the warped text, centred on its own middle
 const warpCache = new Map();
-function warpText(t, fs) {
-  const w = t.warp; const key = [t.text, t.font, t.color, t.style, boxColorOf(t), Math.round(fs * 4), w.s, w.b, w.h, w.v].join('|');
+function warpText(t, fs, draft) {
+  const w = t.warp; const key = [draft ? 'D' : 'F', t.text, t.font, t.color, t.style, boxColorOf(t), Math.round(fs * 4), w.s, w.b, w.h, w.v].join('|');
   if (warpCache.has(key)) return warpCache.get(key);
   const mc = document.createElement('canvas').getContext('2d'); const m = measureText(mc, t, fs);
   const pad = Math.ceil(fs * 0.1); const fw = Math.max(2, Math.ceil(m.w + pad * 2)), fh = Math.max(2, Math.ceil(m.h + pad * 2));
   const flat = document.createElement('canvas'); flat.width = fw; flat.height = fh; drawTextAt(flat.getContext('2d'), t, fs, fw / 2, fh / 2);
-  const NX = 48, NY = 12, hw = fw / 2, hh = fh / 2, b = (w.b || 0) / 100, H = (w.h || 0) / 100, V = (w.v || 0) / 100;
+  const NX = draft ? 20 : 48, NY = draft ? 6 : 12, hw = fw / 2, hh = fh / 2, b = (w.b || 0) / 100, H = (w.h || 0) / 100, V = (w.v || 0) / 100;
   const P = []; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (let j = 0; j <= NY; j++) { const row = []; for (let i = 0; i <= NX; i++) { const p = warpPoint(w.s, b, H, V, i / NX * 2 - 1, j / NY * 2 - 1, hw, hh); row.push(p); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } P.push(row); }
   const cw = Math.max(2, Math.ceil(x1 - x0 + 4)), ch = Math.max(2, Math.ceil(y1 - y0 + 4)); const c = document.createElement('canvas'); c.width = cw; c.height = ch;
@@ -2408,7 +2438,7 @@ window.sjBack = () => {
 
 /* ---------- boot ---------- */
 setMode('collage'); showIntro(true); refreshPickBar();
-window.SCRLAJ_APP = { S, buildTree, drawBoard, layoutRects, save, addText, openSheet, goEdit, isVideoSlide, slidePlan, version: '7.0' };
+window.SCRLAJ_APP = { S, buildTree, drawBoard, drawTexts, liveTexts, layoutRects, save, addText, openSheet, goEdit, isVideoSlide, slidePlan, version: '7.0' };
 
 </script>
 <script type="text/plain" id="libMp4box">/*! mp4box 19-03-2022 */

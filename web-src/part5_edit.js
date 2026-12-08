@@ -181,9 +181,9 @@ const SHEETS = {
     B.appendChild(g);
     if (w.s !== 'none') {
       const snap = v => Math.abs(v) <= 3 ? 0 : v;
-      B.appendChild(pctSlider('Bend', w.b, v => { w.b = snap(v); drawTexts(); }));
-      B.appendChild(pctSlider('Horizontal distortion', w.h, v => { w.h = snap(v); drawTexts(); }));
-      B.appendChild(pctSlider('Vertical distortion', w.v, v => { w.v = snap(v); drawTexts(); }));
+      B.appendChild(pctSlider('Bend', w.b, v => { w.b = snap(v); liveTexts(true); }));
+      B.appendChild(pctSlider('Horizontal distortion', w.h, v => { w.h = snap(v); liveTexts(true); }));
+      B.appendChild(pctSlider('Vertical distortion', w.v, v => { w.v = snap(v); liveTexts(true); }));
     }
   },
   layers(B) {
@@ -239,7 +239,7 @@ function buildTextSheet(B) {
   const t = curText(); const src = t || TDEF;
   const row = mk('div', 'tedit'); const ta = mk('textarea'); ta.placeholder = 'Type your text (Enter for a new line)'; ta.value = t ? t.text : '';
   const add = mk('button', 'pill', t ? '+ New' : 'Add');
-  ta.oninput = () => { const c = curText(); if (c) { c.text = ta.value || ' '; refreshAuto(c); drawTexts(); refreshFontPreviews(); } };
+  ta.oninput = () => { const c = curText(); if (c) { c.text = ta.value || ' '; refreshAuto(c); liveTexts(true); refreshFontPreviews(); } };
   add.onclick = () => {
     if (curText()) { S.sel = -1; drawTexts(); buildSheet(); setTimeout(() => $('#sheetBody textarea').focus(), 50); return; }
     const v = ta.value.trim(); if (!v) { ta.focus(); note('Type something first'); return; }
@@ -277,7 +277,7 @@ function buildTextSheet(B) {
     B.appendChild(g2);
   }
   B.appendChild(slider('Size', 2, 45, Math.round(src.size), v => setT('size', v)));
-  if (t) B.appendChild(slider('Rotate', 0, 360, Math.round(t.rot || 0), v => { const x = curText(); if (!x) return; for (const q of [0, 90, 180, 270, 360]) if (Math.abs(v - q) <= 3) v = q; x.rot = v % 360; drawTexts(); }));
+  if (t) B.appendChild(slider('Rotate', 0, 360, Math.round(t.rot || 0), v => { const x = curText(); if (!x) return; for (const q of [0, 90, 180, 270, 360]) if (Math.abs(v - q) <= 3) v = q; x.rot = v % 360; liveTexts(false); }));
   if (t) { const d = mk('div', 'qline'); const del = mk('button', 'pill danger', 'Delete this text'); del.onclick = () => { S.texts.splice(S.sel, 1); S.sel = -1; drawTexts(); buildSheet(); }; d.appendChild(del); B.appendChild(d); }
   else { const n = mk('div', 'hint2'); n.textContent = 'Tip: drag text anywhere (even across slides). Pull the corner dot or pinch to resize. Tap a text twice to edit it.'; B.appendChild(n); }
   if (!t && !S.texts.length) { const x = $('#sheetBody textarea'); if (x && sheetName === 'text') try { x.focus({ preventScroll: true }); } catch (e) { x.focus(); } }
@@ -285,12 +285,16 @@ function buildTextSheet(B) {
 function previewWord() { const t = curText(); const s = t ? t.text.split('\n')[0].trim() : ''; return s ? (s.length > 12 ? s.slice(0, 11) + '…' : s) : 'Aa'; }
 function refreshFontPreviews() { }
 /* font buttons always preview "Scrlaj 123", shrunk until it fits inside its button */
+const fitFontMemo = new Map(); // preview size per font + room, so reopening the sheet skips the measuring loop
 function fitFontPreviews() {
   $$('#sheetBody .fnt b').forEach(b => {
-    const box = b.parentNode; const cs = getComputedStyle(box);
-    const room = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 8; if (room <= 0) return;
+    const box = b.parentNode; const room = box.clientWidth - 24 - 8; if (room <= 0) return;
+    const key = b.style.fontFamily + b.style.fontWeight + '|' + room + '|' + (document.fonts ? document.fonts.status : '');
+    const hit = fitFontMemo.get(key); if (hit) { if (b.style.fontSize !== hit + 'px') b.style.fontSize = hit + 'px'; return; }
+    const cs = getComputedStyle(box); const r = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 8;
     let px = 18; b.style.fontSize = px + 'px';
-    while (px > 9 && b.getBoundingClientRect().width > room) { px -= 0.5; b.style.fontSize = px + 'px'; }
+    while (px > 9 && b.getBoundingClientRect().width > r) { px -= 0.5; b.style.fontSize = px + 'px'; }
+    fitFontMemo.set(key, px);
   });
 }
 function swatch(look, bgUrl, on, fn) {

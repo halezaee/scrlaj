@@ -212,18 +212,41 @@ function styleTextEl(e, t, px) {
   e.style.webkitTextStroke = ol ? (OUTLINE * 2) + 'em ' + boxColorOf(t) : '0px transparent';
   e.style.paintOrder = ol ? 'stroke fill' : 'normal'; e.style.strokeLinejoin = 'round';
 }
+// Text layer. Elements are reused: a move only sets left/top, and the look
+// (font, colour, warp) is rebuilt only when it changed. Fast enough for iPhone.
+let txDraft = false, txRaf = 0, txIdle = 0;
+function txLookKey(t, d) { const w = t.warp || {}; return [t.text, t.font, t.color, t.style, boxColorOf(t), t.size, K, d, w.s, w.b, w.h, w.v, txDraft && hasWarp(t) ? 'draft' : ''].join('|'); }
 function drawTexts() {
   const kd = $('#stkDel'); if (kd) kd.classList.toggle('nosel', !(S.sel >= 0 && S.texts[S.sel]));
-  board.querySelectorAll('.tx').forEach(e => e.remove());
-  const { W, H } = canvasSize();
+  const { W, H } = canvasSize(); const d = Math.min(window.devicePixelRatio || 1, 3);
+  const old = board.querySelectorAll('.tx'); const pool = new Map(); old.forEach(e => { if (e._t) pool.set(e._t, e); else e.remove(); });
+  const list = [];
   S.texts.forEach((t, i) => {
-    const e = mk('div', 'tx' + (i === S.sel && onEdit ? ' sel' : '')); e.dataset.ti = i;
-    if (hasWarp(t)) { // warped text is drawn by the same code the export uses
-      const d = Math.min(window.devicePixelRatio || 1, 3); const wp = warpText(t, t.size * 10 * K * d); const c = wp.c.cloneNode(); c.getContext('2d').drawImage(wp.c, 0, 0);
-      c.className = 'wcv'; c.style.width = wp.c.width / d + 'px'; c.style.height = wp.c.height / d + 'px'; e.classList.add('warped'); e.appendChild(c);
-    } else { e.textContent = t.text; styleTextEl(e, t, t.size * 10 * K); }
-    e.style.left = t.x * W * K + 'px'; e.style.top = t.y * H * K + 'px'; if (t.rot) e.style.transform = 'translate(-50%,-50%) rotate(' + t.rot + 'deg)';
-    const g = mk('div', 'grab'); g.dataset.grab = i; e.appendChild(g);
-    board.appendChild(e);
+    let e = pool.get(t); pool.delete(t);
+    if (!e) { e = mk('div', 'tx'); e._t = t; }
+    e.dataset.ti = i; e.classList.toggle('sel', i === S.sel && onEdit);
+    const key = txLookKey(t, d);
+    if (e._key !== key) {
+      e._key = key; e.textContent = ''; e.removeAttribute('style');
+      if (hasWarp(t)) { // warped text is drawn by the same code the export uses
+        const wp = warpText(t, t.size * 10 * K * (txDraft ? 1 : d), txDraft); let c = wp.c;
+        if (c.parentNode) { const c2 = c.cloneNode(); c2.getContext('2d').drawImage(c, 0, 0); c = c2; }
+        const sc = txDraft ? 1 : d; c.className = 'wcv'; c.style.width = c.width / sc + 'px'; c.style.height = c.height / sc + 'px'; e.classList.add('warped'); e.appendChild(c);
+      } else { e.classList.remove('warped'); e.textContent = t.text; styleTextEl(e, t, t.size * 10 * K); }
+      const g = mk('div', 'grab'); g.dataset.grab = i; e.appendChild(g);
+    } else { const g = e.querySelector('.grab'); if (g) g.dataset.grab = i; }
+    e.style.left = t.x * W * K + 'px'; e.style.top = t.y * H * K + 'px'; e.style.transform = t.rot ? 'translate(-50%,-50%) rotate(' + t.rot + 'deg)' : '';
+    list.push(e);
   });
+  pool.forEach(e => e.remove());
+  // keep DOM order = layer order; only re-append when it is wrong
+  const now = [...board.querySelectorAll('.tx')]; if (now.length !== list.length || now.some((e, k) => e !== list[k])) list.forEach(e => board.appendChild(e));
+}
+// live changes (drag, pinch, sliders, typing): at most one redraw per frame,
+// warped text in a quick draft while the finger moves, sharp again 180 ms after it stops
+function liveTexts(look) {
+  if (!txRaf) txRaf = requestAnimationFrame(() => { txRaf = 0; drawTexts(); });
+  if (!look) return;
+  txDraft = true; clearTimeout(txIdle);
+  txIdle = setTimeout(() => { txDraft = false; drawTexts(); }, 180);
 }

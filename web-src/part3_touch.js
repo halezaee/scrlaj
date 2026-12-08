@@ -70,7 +70,7 @@ function stageMove(e) {
   if (G.type === 'zoom' && pts.length >= 2) {
     const it = S.items[G.i]; it.crop.z = clamp(G.z0 * dist(pts[0], pts[1]) / G.d0, 1, 6); drawBoard(); return;
   }
-  if (G.type === 'tpinch' && pts.length >= 2) { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(pts[0], pts[1]) / G.d0, 2, 45); drawTexts(); return; }
+  if (G.type === 'tpinch' && pts.length >= 2) { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(pts[0], pts[1]) / G.d0, 2, 45); liveTexts(true); return; }
   if (G.type === 'vzoom' && pts.length >= 2) {
     const v = S.view; const m = mid(pts[0], pts[1]); v.z = clamp(G.z0 * dist(pts[0], pts[1]) / G.d0, 1, 8);
     if (v.z <= 1.01) { v.z = 1; v.x = 0; v.y = 0; } else { v.x = m.x - G.C0.x - v.z * G.q.x; v.y = m.y - G.C0.y - v.z * G.q.y; }
@@ -88,9 +88,9 @@ function stageMove(e) {
   if (G.type === 'tmove') {
     const t = S.texts[G.i]; const { W, H } = canvasSize();
     t.x = clamp(t.x + (p.x - G.last.x) / W, 0, 1); t.y = clamp(t.y + (p.y - G.last.y) / H, 0, 1); G.last = p;
-    if (Math.hypot(e.clientX - G.start.x, e.clientY - G.start.y) > 6) G.moved = true; drawTexts(); return;
+    if (Math.hypot(e.clientX - G.start.x, e.clientY - G.start.y) > 6) G.moved = true; liveTexts(false); return;
   }
-  if (G.type === 'tsize') { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(G.c, p) / G.d0, 2, 45); drawTexts(); return; }
+  if (G.type === 'tsize') { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(G.c, p) / G.d0, 2, 45); liveTexts(true); return; }
   if (G.type === 'tile') {
     if (!G.moved && Math.hypot(e.clientX - G.start.x, e.clientY - G.start.y) > 7) { G.moved = true; clearTimeout(G.timer); }
     if (!G.moved) return;

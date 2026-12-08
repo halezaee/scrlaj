@@ -107,17 +107,20 @@ function quadDraw(x, img, s0, s1, s3, d0, d1, d2, d3) {
   const sw = s1[0] - s0[0], sh = s3[1] - s0[1]; if (!sw || !sh) return;
   const a = (d1[0] - d0[0]) / sw, bb = (d1[1] - d0[1]) / sw, c = (d3[0] - d0[0]) / sh, dd = (d3[1] - d0[1]) / sh;
   x.save(); x.beginPath(); x.moveTo(Q[0][0], Q[0][1]); for (let k = 1; k < 4; k++) x.lineTo(Q[k][0], Q[k][1]); x.closePath(); x.clip();
-  x.transform(a, bb, c, dd, d0[0] - a * s0[0] - c * s0[1], d0[1] - bb * s0[0] - dd * s0[1]); x.drawImage(img, 0, 0); x.restore();
+  x.transform(a, bb, c, dd, d0[0] - a * s0[0] - c * s0[1], d0[1] - bb * s0[0] - dd * s0[1]);
+  // copy only this cell's slice (plus a 2 px margin), not the whole picture: much faster on iPhone
+  const mx = 2, ax = Math.max(0, Math.floor(s0[0] - mx)), ay = Math.max(0, Math.floor(s0[1] - mx)), bx = Math.min(img.width, Math.ceil(s1[0] + mx)), by = Math.min(img.height, Math.ceil(s3[1] + mx));
+  if (bx > ax && by > ay) x.drawImage(img, ax, ay, bx - ax, by - ay, ax, ay, bx - ax, by - ay); x.restore();
 }
 // returns {c} : a canvas holding the warped text, centred on its own middle
 const warpCache = new Map();
-function warpText(t, fs) {
-  const w = t.warp; const key = [t.text, t.font, t.color, t.style, boxColorOf(t), Math.round(fs * 4), w.s, w.b, w.h, w.v].join('|');
+function warpText(t, fs, draft) {
+  const w = t.warp; const key = [draft ? 'D' : 'F', t.text, t.font, t.color, t.style, boxColorOf(t), Math.round(fs * 4), w.s, w.b, w.h, w.v].join('|');
   if (warpCache.has(key)) return warpCache.get(key);
   const mc = document.createElement('canvas').getContext('2d'); const m = measureText(mc, t, fs);
   const pad = Math.ceil(fs * 0.1); const fw = Math.max(2, Math.ceil(m.w + pad * 2)), fh = Math.max(2, Math.ceil(m.h + pad * 2));
   const flat = document.createElement('canvas'); flat.width = fw; flat.height = fh; drawTextAt(flat.getContext('2d'), t, fs, fw / 2, fh / 2);
-  const NX = 48, NY = 12, hw = fw / 2, hh = fh / 2, b = (w.b || 0) / 100, H = (w.h || 0) / 100, V = (w.v || 0) / 100;
+  const NX = draft ? 20 : 48, NY = draft ? 6 : 12, hw = fw / 2, hh = fh / 2, b = (w.b || 0) / 100, H = (w.h || 0) / 100, V = (w.v || 0) / 100;
   const P = []; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (let j = 0; j <= NY; j++) { const row = []; for (let i = 0; i <= NX; i++) { const p = warpPoint(w.s, b, H, V, i / NX * 2 - 1, j / NY * 2 - 1, hw, hh); row.push(p); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } P.push(row); }
   const cw = Math.max(2, Math.ceil(x1 - x0 + 4)), ch = Math.max(2, Math.ceil(y1 - y0 + 4)); const c = document.createElement('canvas'); c.width = cw; c.height = ch;
@@ -727,4 +730,4 @@ window.sjBack = () => {
 
 /* ---------- boot ---------- */
 setMode('collage'); showIntro(true); refreshPickBar();
-window.SCRLAJ_APP = { S, buildTree, drawBoard, layoutRects, save, addText, openSheet, goEdit, isVideoSlide, slidePlan, version: '7.0' };
+window.SCRLAJ_APP = { S, buildTree, drawBoard, drawTexts, liveTexts, layoutRects, save, addText, openSheet, goEdit, isVideoSlide, slidePlan, version: '7.0' };
