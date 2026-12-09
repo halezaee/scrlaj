@@ -39,7 +39,7 @@ function askSave() { if (busyNow) return; if (S.mode === 'sticker') { saveSticke
 function openSheet(name) {
   if (sheetName === 'swap' && name !== 'swap') swapEnd();
   sheetName = name; const dock = $('#dock'); dock.classList.add('open'); dock.classList.toggle('tall', name === 'text');
-  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', warp: 'Warp', layers: 'Layers', sound: 'Sound', quality: 'Save quality', swap: 'Swap' };
+  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', move: 'Move text', warp: 'Warp', layers: 'Layers', sound: 'Sound', quality: 'Save quality', swap: 'Swap' };
   $('#sheetTitle').textContent = titles[name] || '';
   const q = name === 'quality'; $('#sheetDone').textContent = q ? 'Proceed' : 'Done'; $('#sheetCancel').style.display = q ? 'block' : 'none';
   buildSheet(); drawBoard(); setTimeout(drawBoard, 270);
@@ -168,6 +168,17 @@ const SHEETS = {
     B.appendChild(n);
   },
   text(B) { buildTextSheet(B); },
+  move(B) { // Hale 2026-12-09: sliders to place the chosen text exactly
+    if (S.sel < 0 && S.texts.length) { S.sel = S.texts.length - 1; drawTexts(); }
+    const t = curText();
+    if (!t) { const n = mk('div', 'hint2'); n.textContent = 'Add a text first, then tap it to move it.'; B.appendChild(n); return; }
+    const snap = v => Math.abs(v - 500) <= 8 ? 500 : v;
+    const sl = (name, k) => { const l = slider(name, 0, 1000, Math.round(t[k] * 1000), v => { const x = curText(); if (!x) return; x[k] = snap(v) / 1000; liveTexts(false); }); l.querySelector('input').addEventListener('change', e => { e.target.value = snap(+e.target.value); const x = curText(); if (x) refreshAuto(x); }); return l; };
+    B.appendChild(sl('Horizontal', 'x'));
+    B.appendChild(sl('Vertical', 'y'));
+    const d = mk('div', 'qline'); const c = mk('button', 'pill soft', 'Centre it'); c.onclick = () => { const x = curText(); if (!x) return; x.x = 0.5; x.y = 0.5; refreshAuto(x); buzz(); drawTexts(); buildSheet(); }; d.appendChild(c); B.appendChild(d);
+    const n = mk('div', 'hint2'); n.textContent = 'Tap another text on the board to move that one.'; B.appendChild(n);
+  },
   warp(B) {
     if (S.sel < 0 && S.texts.length) { S.sel = S.texts.length - 1; drawTexts(); }
     const t = curText();
@@ -241,7 +252,7 @@ function addText(str) {
 }
 function setT(k, v) { const t = curText(); TDEF[k] = v; if (t) { t[k] = v; if (k !== 'boxColor') refreshAuto(t); drawTexts(); } }
 function syncSwapSheet() { if (sheetName === 'swap') buildSheet(); }
-function syncTextSheet() { if (sheetName === 'text') buildSheet(); }
+function syncTextSheet() { if (sheetName === 'text' || sheetName === 'move') buildSheet(); }
 function buildTextSheet(B) {
   const t = curText(); const src = t || TDEF;
   const row = mk('div', 'tedit'); const ta = mk('textarea'); ta.placeholder = 'Type your text (Enter for a new line)'; ta.value = t ? t.text : '';

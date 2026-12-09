@@ -121,7 +121,7 @@ function stageUp(e) {
   }
   if (g.type === 'tmove' || g.type === 'tsize' || g.type === 'tpinch') {
     const t = S.texts[g.i]; if (t) refreshAuto(t);
-    if (g.type === 'tmove' && !g.moved && g.was) openSheet('text');
+    if (g.type === 'tmove' && !g.moved && g.was && sheetName !== 'move') openSheet('text');
     else syncTextSheet();
   }
   if (g.type === 'tile' && !g.moved && sheetName === 'swap') swapTap(g.i);

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="sj-build" content="1796798321">
+<meta name="sj-build" content="1796799340">
 <meta name="sj-native" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="author" content="Hale Irwin">
@@ -174,7 +174,7 @@ body.kb #sheetBody>:not(.tedit){display:none}
 .tool i svg{width:26px;height:26px}
 .tool:active i{transform:scale(.92);background:var(--accent);color:var(--bg)}
 .tool .tt{font:700 28px Georgia,serif}.tool .hd{font:800 15px system-ui,sans-serif}
-body:not(.m-sticker) .tool[data-t=warp],body:not(.m-sticker) .tool[data-t=layers],body.m-sticker .tool:not([data-t=text]):not([data-t=warp]):not([data-t=layers]),body.m-sticker #tip,body.m-collage .tool[data-t=slides],body.m-slides .tool[data-t=ratio],body.m-slides .tool[data-t=layout],body.novid .tool[data-t=sound]{display:none}
+body:not(.m-sticker) .tool[data-t=warp],body:not(.m-sticker) .tool[data-t=layers],body.m-sticker .tool:not([data-t=text]):not([data-t=move]):not([data-t=warp]):not([data-t=layers]),body.m-sticker #tip,body.m-collage .tool[data-t=slides],body.m-slides .tool[data-t=ratio],body.m-slides .tool[data-t=layout],body.novid .tool[data-t=sound]{display:none}
 #sheet{position:absolute;inset:0;background:var(--surface);border-radius:28px 28px 0 0;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .25s}
 #dock.open #sheet{transform:none}
 #dock.open #toolRow{transform:translateY(-30%);opacity:0;pointer-events:none}
@@ -421,6 +421,7 @@ body.m-sticker #board{background-color:#fff!important;background-image:linear-gr
       <button class="tool" data-t="bg"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 100 18c1.2 0 1.6-.8 1.6-1.5 0-1.2-1-1.4-1-2.5s.9-1.8 2-1.8h2A4.4 4.4 0 0021 10.7C21 6.4 17 3 12 3z"/><circle cx="7.5" cy="11.5" r="1.3" fill="currentColor"/><circle cx="10" cy="7.5" r="1.3" fill="currentColor"/><circle cx="15" cy="7.5" r="1.3" fill="currentColor"/></svg></i>Backdrop</button>
       <button class="tool" data-t="swap"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4L3 8l4 4"/><path d="M3 8h13"/><path d="M17 20l4-4-4-4"/><path d="M21 16H8"/></svg></i>Swap</button>
       <button class="tool" data-t="text"><i><b class="tt">T</b></i>Text</button>
+      <button class="tool" data-t="move"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/><path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg></i>Move</button>
       <button class="tool" data-t="warp"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9q9-7 18 0M3 17q9-7 18 0"/><path d="M3 9v8M21 9v8"/></svg></i>Warp</button>
       <button class="tool" data-t="layers"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg></i>Layers</button>
       <button class="tool" data-t="sound"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></i>Sound</button>
@@ -1089,7 +1090,7 @@ function stageUp(e) {
   }
   if (g.type === 'tmove' || g.type === 'tsize' || g.type === 'tpinch') {
     const t = S.texts[g.i]; if (t) refreshAuto(t);
-    if (g.type === 'tmove' && !g.moved && g.was) openSheet('text');
+    if (g.type === 'tmove' && !g.moved && g.was && sheetName !== 'move') openSheet('text');
     else syncTextSheet();
   }
   if (g.type === 'tile' && !g.moved && sheetName === 'swap') swapTap(g.i);
@@ -1393,7 +1394,7 @@ function askSave() { if (busyNow) return; if (S.mode === 'sticker') { saveSticke
 function openSheet(name) {
   if (sheetName === 'swap' && name !== 'swap') swapEnd();
   sheetName = name; const dock = $('#dock'); dock.classList.add('open'); dock.classList.toggle('tall', name === 'text');
-  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', warp: 'Warp', layers: 'Layers', sound: 'Sound', quality: 'Save quality', swap: 'Swap' };
+  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', move: 'Move text', warp: 'Warp', layers: 'Layers', sound: 'Sound', quality: 'Save quality', swap: 'Swap' };
   $('#sheetTitle').textContent = titles[name] || '';
   const q = name === 'quality'; $('#sheetDone').textContent = q ? 'Proceed' : 'Done'; $('#sheetCancel').style.display = q ? 'block' : 'none';
   buildSheet(); drawBoard(); setTimeout(drawBoard, 270);
@@ -1522,6 +1523,17 @@ const SHEETS = {
     B.appendChild(n);
   },
   text(B) { buildTextSheet(B); },
+  move(B) { // Hale 2026-12-09: sliders to place the chosen text exactly
+    if (S.sel < 0 && S.texts.length) { S.sel = S.texts.length - 1; drawTexts(); }
+    const t = curText();
+    if (!t) { const n = mk('div', 'hint2'); n.textContent = 'Add a text first, then tap it to move it.'; B.appendChild(n); return; }
+    const snap = v => Math.abs(v - 500) <= 8 ? 500 : v;
+    const sl = (name, k) => { const l = slider(name, 0, 1000, Math.round(t[k] * 1000), v => { const x = curText(); if (!x) return; x[k] = snap(v) / 1000; liveTexts(false); }); l.querySelector('input').addEventListener('change', e => { e.target.value = snap(+e.target.value); const x = curText(); if (x) refreshAuto(x); }); return l; };
+    B.appendChild(sl('Horizontal', 'x'));
+    B.appendChild(sl('Vertical', 'y'));
+    const d = mk('div', 'qline'); const c = mk('button', 'pill soft', 'Centre it'); c.onclick = () => { const x = curText(); if (!x) return; x.x = 0.5; x.y = 0.5; refreshAuto(x); buzz(); drawTexts(); buildSheet(); }; d.appendChild(c); B.appendChild(d);
+    const n = mk('div', 'hint2'); n.textContent = 'Tap another text on the board to move that one.'; B.appendChild(n);
+  },
   warp(B) {
     if (S.sel < 0 && S.texts.length) { S.sel = S.texts.length - 1; drawTexts(); }
     const t = curText();
@@ -1595,7 +1607,7 @@ function addText(str) {
 }
 function setT(k, v) { const t = curText(); TDEF[k] = v; if (t) { t[k] = v; if (k !== 'boxColor') refreshAuto(t); drawTexts(); } }
 function syncSwapSheet() { if (sheetName === 'swap') buildSheet(); }
-function syncTextSheet() { if (sheetName === 'text') buildSheet(); }
+function syncTextSheet() { if (sheetName === 'text' || sheetName === 'move') buildSheet(); }
 function buildTextSheet(B) {
   const t = curText(); const src = t || TDEF;
   const row = mk('div', 'tedit'); const ta = mk('textarea'); ta.placeholder = 'Type your text (Enter for a new line)'; ta.value = t ? t.text : '';
