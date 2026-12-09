@@ -5,10 +5,18 @@ function pathRound(x, X, Y, W, H, r) {
   x.lineTo(X + r, Y + H); x.arcTo(X, Y + H, X, Y + H - r, r); x.lineTo(X, Y + r); x.arcTo(X, Y, X + r, Y, r); x.closePath();
 }
 /* border styles: drawn in the spacing only (under the tiles), so every export path picks them up */
-const BSTYLES = [['solid', 'Solid'], ['outline', 'Outline'], ['shadow', 'Shadow'], ['stitch', 'Stitched']];
+const BSTYLES = [['solid', 'Solid'], ['outline', 'Outline'], ['shadow', 'Shadow'], ['stitch', 'Stitched'], ['polaroid', 'Polaroid']];
+/* polaroid (Hale 2026-12-09): white frame with a deep bottom; photos tilt and sit on top of videos, videos stay straight */
+function polOn() { return S.bstyle === 'polaroid'; }
+function polOf(it, r) {
+  const m = r.pm || 4, b = r.pb || 12; let ang = 0;
+  if (it.kind !== 'vid') { const R = rng(it.uid * 7919 + S.seed * 104729 + 17); R(); ang = (R() < 0.5 ? -1 : 1) * (1.2 + R() * 3.3); }
+  return { m, b, ang };
+}
+function polOrder(list) { return polOn() ? list.filter(p => p[0].kind === 'vid').concat(list.filter(p => p[0].kind !== 'vid')) : list; }
 function borderInk() { const bg = rgbOf(S.bg); return contrast(bg, [14, 14, 14]) >= contrast(bg, [255, 255, 255]) ? '#0E0E0E' : '#FFFFFF'; }
 function drawBorders(x, rects, e, ox, vw) {
-  const st = S.bstyle || 'solid', g = S.gap; if (st === 'solid' || !g) return;
+  const st = S.bstyle || 'solid', g = S.gap; if (st === 'solid' || st === 'polaroid' || !g) return;
   const ink = borderInk(), bg = rgbOf(S.bg);
   const stitch = contrast(bg, rgbOf('#CDB088')) >= 1.5 ? '#CDB088' : ink;
   rects.forEach(r => {
@@ -132,25 +140,39 @@ function warpText(t, fs, draft) {
   }
   const out = { c }; if (warpCache.size > 40) warpCache.clear(); warpCache.set(key, out); return out;
 }
-function drawTile(x, it, src, r, e, ox) {
+function drawTile(x, it, src, r, e, ox, bare) {
   const c = coverRect(r, it.ar, it.crop); const rad = Math.min(S.radius, r.w / 2, r.h / 2) * e;
-  x.save(); pathRound(x, (r.x - ox) * e, r.y * e, r.w * e, r.h * e, rad); x.clip();
-  try { x.drawImage(src, (c.x - ox) * e, c.y * e, c.w * e, c.h * e); } catch (er) { hlog('drawImage ' + er); }
+  const X = (r.x - ox) * e, Y = r.y * e, W = r.w * e, H = r.h * e;
+  x.save();
+  if (polOn() && !bare) { // frame (and tilt for photos) drawn with the tile
+    const p = polOf(it, r); const m = p.m * e, b = p.b * e;
+    if (p.ang) { const cx = X + W / 2, cy = Y + (H + b - m) / 2; x.translate(cx, cy); x.rotate(p.ang * Math.PI / 180); x.translate(-cx, -cy); }
+    x.save(); x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 1.6 * m; x.shadowOffsetY = 0.35 * m;
+    x.fillStyle = '#FFFFFF'; pathRound(x, X - m, Y - m, W + 2 * m, H + m + b, Math.min(rad, 3 * e)); x.fill(); x.restore();
+  }
+  if (src) { pathRound(x, X, Y, W, H, rad); x.clip();
+    try { x.drawImage(src, (c.x - ox) * e, c.y * e, c.w * e, c.h * e); } catch (er) { hlog('drawImage ' + er); } }
   x.restore();
 }
 // sync draw with whatever is on screen (preview, sampling)
 function drawScene(x, o) {
   const { rects, W, H } = layoutRects(); const e = o.e, ox = o.ox || 0; const vw = x.canvas.width / e;
   x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBorders(x, rects, e, ox, vw);
-  S.items.forEach((it, i) => { const r = rects[i]; if (!r || r.x + r.w < ox || r.x > ox + vw) return; const s = o.src(it); if (s) drawTile(x, it, s, r, e, ox); });
+  polOrder(S.items.map((it, i) => [it, rects[i]])).forEach(([it, r]) => { if (!r || r.x + r.w < ox || r.x > ox + vw) return; const s = o.src(it); if (s) drawTile(x, it, s, r, e, ox); });
   if (!o.noText) S.texts.forEach(t => drawText(x, t, e, ox, W, H));
 }
 // async, full quality: loads each picture at the size it needs, one at a time
 async function renderOut(x, o) {
   const { rects, W, H } = layoutRects(); const e = o.e, ox = o.ox || 0; const vw = x.canvas.width / e;
+  // o.split (video saves): photos go on the top layer with the texts, so polaroid photos sit over the videos
+  const pol = polOn(), m0 = pol ? Math.max(...rects.filter(Boolean).map(r => Math.min(r.w, r.h) * 0.25), 0) : 0;
+  const inView = r => r && r.x + r.w > ox - m0 && r.x < ox + vw + m0;
+  const topPhotos = pol && o.split;
   if (!o.onlyText) {
     x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBorders(x, rects, e, ox, vw);
-    const list = S.items.map((it, i) => [it, rects[i]]).filter(([it, r]) => r && r.x + r.w > ox && r.x < ox + vw && !(o.skip && o.skip(it)));
+    const all = polOrder(S.items.map((it, i) => [it, rects[i]])).filter(([it, r]) => inView(r) && !(topPhotos && it.kind !== 'vid'));
+    if (pol && o.skip) all.forEach(([it, r]) => { if (o.skip(it)) drawTile(x, it, null, r, e, ox); }); // frame under a moving video
+    const list = all.filter(([it]) => !(o.skip && o.skip(it)));
     for (let n = 0; n < list.length; n++) {
       const [it, r] = list[n]; const c = coverRect(r, it.ar, it.crop); const need = Math.max(c.w, c.h) * e;
       let src = null; try { src = await hiSource(it, need); } catch (er) { hlog('source failed ' + er); src = previewSource(it); }
@@ -159,8 +181,13 @@ async function renderOut(x, o) {
       if (o.prog) o.prog((n + 1) / list.length);
     }
   }
+  if (o.onlyText && topPhotos) {
+    const list = S.items.map((it, i) => [it, rects[i]]).filter(([it, r]) => it.kind !== 'vid' && inView(r));
+    for (const [it, r] of list) { let src = null; try { src = await hiSource(it, Math.max(r.w, r.h) * e * 1.5); } catch (er) { src = previewSource(it); } if (src) drawTile(x, it, src, r, e, ox); }
+  }
   if (!o.noText) S.texts.forEach(t => drawText(x, t, e, ox, W, H));
 }
+function polTopNeeded() { return polOn() && S.items.some(it => it.kind !== 'vid'); }
 async function hiSource(it, need) {
   if (it.kind === 'img') {
     if (HOST && it.nid != null) return loadImage('sj/f/' + it.nid + '/' + Math.min(6000, Math.max(256, Math.ceil(need))));
@@ -216,12 +243,12 @@ async function nativeVideo(region, W, H, name, msg) {
   const e = W / region.w;
   wait(true, msg, 0.02);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  await renderOut(x, { e, ox: region.ox, noText: true, skip: it => skipSet.has(it) });
+  await renderOut(x, { e, ox: region.ox, noText: true, split: true, skip: it => skipSet.has(it) });
   const base = await blobB64(await canvasBlob(c, 'image/jpeg', 0.95));
   chunks(base, 1 << 20).forEach((p, i) => { if (!HOST.renderPut('base', p, i === 0)) throw new Error('could not prepare the video'); });
   let over = false;
-  if (S.texts.length) {
-    x.clearRect(0, 0, W, H); await renderOut(x, { e, ox: region.ox, onlyText: true });
+  if (S.texts.length || polTopNeeded()) {
+    x.clearRect(0, 0, W, H); await renderOut(x, { e, ox: region.ox, onlyText: true, split: true });
     const ob = await blobB64(await canvasBlob(c, 'image/png'));
     chunks(ob, 1 << 20).forEach((p, i) => HOST.renderPut('over', p, i === 0)); over = true;
   }
@@ -353,11 +380,12 @@ async function webVideo(tag) {
   wait(true, 'Preparing video…', 0);
   // photos drawn once into a background; videos drawn every frame on top
   const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
-  await renderOut(bg.getContext('2d'), { e, ox: 0, noText: true, skip: it => it.kind === 'vid' });
+  await renderOut(bg.getContext('2d'), { e, ox: 0, noText: true, split: true, skip: it => it.kind === 'vid' });
+  let top = null; if (polTopNeeded()) { top = document.createElement('canvas'); top.width = W; top.height = H; await renderOut(top.getContext('2d'), { e, ox: 0, onlyText: true, split: true }); }
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   vids.forEach(it => { const v = it.media; if (!v.getAttribute('src')) v.src = videoSrc(it); v.loop = false; });
   let dur = 0; vids.forEach(it => { const d = it.media.duration; if (isFinite(d)) dur = Math.max(dur, d); }); dur = clamp(dur || 3, 1, 60);
-  const frame = () => { x.drawImage(bg, 0, 0); S.items.forEach((it, i) => { if (it.kind === 'vid' && rects[i] && it.media.readyState >= 2) drawTile(x, it, it.media, rects[i], e, 0); }); S.texts.forEach(t => drawText(x, t, e, 0, LW, LH)); };
+  const frame = () => { x.drawImage(bg, 0, 0); S.items.forEach((it, i) => { if (it.kind === 'vid' && rects[i] && it.media.readyState >= 2) drawTile(x, it, it.media, rects[i], e, 0, true); }); if (top) x.drawImage(top, 0, 0); else S.texts.forEach(t => drawText(x, t, e, 0, LW, LH)); };
   const stream = c.captureStream(30);
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)(); await actx.resume(); const dest = actx.createMediaStreamDestination();
@@ -644,9 +672,9 @@ async function wcVideo(region, W, H, name, msg, mute) {
     const audio = mute ? null : await wcAudio([...clips.keys()], dur); // throws no-aac when sound is wanted but can't be made
     // photos (and videos it couldn't open, as their cover) drawn once; texts drawn once on a clear layer
     const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
-    await renderOut(bg.getContext('2d'), { e, ox, noText: true, skip: it => clips.has(it), prog: f => wait(true, msg, 0.02 + 0.06 * f) });
+    await renderOut(bg.getContext('2d'), { e, ox, noText: true, split: true, skip: it => clips.has(it), prog: f => wait(true, msg, 0.02 + 0.06 * f) });
     let over = null;
-    if (S.texts.length) { over = document.createElement('canvas'); over.width = W; over.height = H; await renderOut(over.getContext('2d'), { e, ox, onlyText: true }); }
+    if (S.texts.length || polTopNeeded()) { over = document.createElement('canvas'); over.width = W; over.height = H; await renderOut(over.getContext('2d'), { e, ox, onlyText: true, split: true }); }
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
     const target = new Mp4Muxer.ArrayBufferTarget();
     const muxer = new Mp4Muxer.Muxer({ target, video: { codec: 'avc', width: W, height: H, frameRate: fps }, audio: audio ? { codec: 'aac', numberOfChannels: 2, sampleRate: 48000 } : undefined, fastStart: 'in-memory', firstTimestampBehavior: 'offset' });

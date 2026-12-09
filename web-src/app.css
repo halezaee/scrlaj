@@ -312,3 +312,6 @@ body.m-sticker #board{background-color:#fff!important;background-image:linear-gr
 .slider.wl{flex-wrap:wrap;row-gap:0;margin:8px 6px}.slider.wl span{flex:1 1 auto}.slider.wl em{font-style:normal;color:var(--muted);font-size:13px}.slider.wl input{flex:1 1 100%;order:3}
 @media (orientation:landscape) and (min-aspect-ratio:5/4){#intro{padding-bottom:calc(78px + env(safe-area-inset-bottom))}}
 #stkDel{display:none}body.m-sticker #shuffleBtn{display:none}body.m-sticker #shufRow{justify-content:flex-start;padding:6px 14px 8px}body.m-sticker #stkDel{display:flex}#stkDel.nosel{opacity:.35}
+
+.pol .tile{overflow:hidden;box-shadow:0 0 0 var(--pm) #fff,0 var(--pb) 0 var(--pm) #fff,0 calc(var(--pb) + var(--pm)*.35) calc(var(--pm)*1.6) var(--pm) rgba(0,0,0,.3)}
+#sheetBody .hrow.b5{gap:6px;flex-wrap:nowrap}.hrow.b5 .opt{min-width:0;padding:8px 6px 6px;font-size:12px}

@@ -87,6 +87,7 @@ function styleIcon(k) {
     if (k === 'shadow') return `<rect x="${x + 1}" y="${y + 2}" width="13" height="13" rx="2" fill="currentColor" opacity=".25"/><rect ${a} fill="currentColor"/>`;
     return `<rect ${a} fill="currentColor"/>`;
   };
+  if (k === 'polaroid') { s.innerHTML = '<svg viewBox="0 0 40 40" width="34" height="34"><g transform="rotate(-8 13 16)"><rect x="4" y="5" width="17" height="21" rx="1" fill="#fff" stroke="currentColor" stroke-width="1.2"/><rect x="6.5" y="7.5" width="12" height="12" fill="currentColor" opacity=".55"/></g><g transform="rotate(7 26 22)"><rect x="18" y="12" width="17" height="21" rx="1" fill="#fff" stroke="currentColor" stroke-width="1.2"/><rect x="20.5" y="14.5" width="12" height="12" fill="currentColor"/></g></svg>'; return s; }
   s.innerHTML = `<svg viewBox="0 0 40 40" width="34" height="34">${sq(4, 4)}${sq(23, 4)}${sq(4, 23)}${sq(23, 23)}</svg>`; return s;
 }
 function lbl(t) { const d = mk('div', 'lbl'); d.textContent = t; return d; }
@@ -126,8 +127,8 @@ const SHEETS = {
     B.appendChild(r);
   },
   borders(B) {
-    const r = mk('div', 'hrow');
-    BSTYLES.forEach(([k, n]) => r.appendChild(optBtn(n, '', (S.bstyle || 'solid') === k, () => { S.bstyle = k; if (k !== 'solid' && S.gap < 12) S.gap = 20; drawBoard(); }, styleIcon(k))));
+    const r = mk('div', 'hrow b5');
+    BSTYLES.forEach(([k, n]) => r.appendChild(optBtn(n, '', (S.bstyle || 'solid') === k, () => { S.bstyle = k; if (k !== 'solid' && S.gap < 12) S.gap = 20; if (k === 'polaroid' && S.gap < 30) S.gap = 30; drawBoard(); }, styleIcon(k))));
     B.appendChild(r);
     B.appendChild(slider('Spacing', 0, 60, S.gap, v => { S.gap = v; drawBoard(); }));
     B.appendChild(slider('Corners', 0, 80, S.radius, v => { S.radius = v; drawBoard(); }));

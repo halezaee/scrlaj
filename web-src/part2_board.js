@@ -108,7 +108,7 @@ function applyView() {
   $('#unzoom').classList.toggle('show', v.z > 1.01);
 }
 function drawDeco(rects, W) { // border style layer under the tiles
-  const c = $('#deco'); const on = S.items.length && S.gap && (S.bstyle || 'solid') !== 'solid';
+  const c = $('#deco'); const on = S.items.length && S.gap && !['solid', 'polaroid'].includes(S.bstyle || 'solid');
   c.style.display = on ? 'block' : 'none'; if (!on) return;
   const { H } = canvasSize(); const d = Math.min(window.devicePixelRatio || 1, 2);
   let e = K * d; const cw = W * e, ch = H * e; const lim = 16000 / Math.max(cw, ch); if (lim < 1) e *= lim;
@@ -119,7 +119,7 @@ function drawDeco(rects, W) { // border style layer under the tiles
 function drawBoard() {
   fitBoard();
   const { rects, W } = layoutRects(); drawBoard.last = rects;
-  board.style.background = S.bg; board.classList.toggle('empty', !S.items.length);
+  board.style.background = S.bg; board.classList.toggle('empty', !S.items.length); board.classList.toggle('pol', polOn());
   const keep = new Set();
   const prev = drawBoard.anim ? new Map(S.items.filter(it => it.tile.parentNode === board).map(it => [it.tile, [it.tile.offsetLeft, it.tile.offsetTop, it.tile.offsetWidth, it.tile.offsetHeight]])) : null;
   S.items.forEach((it, i) => {
@@ -128,6 +128,8 @@ function drawBoard() {
     t.style.left = r.x * K + 'px'; t.style.top = r.y * K + 'px'; t.style.width = r.w * K + 'px'; t.style.height = r.h * K + 'px';
     t.style.borderRadius = Math.min(S.radius, r.w / 2, r.h / 2) * K + 'px';
     t.classList.toggle('tiny', r.w * K < 70 || r.h * K < 70);
+    if (polOn()) { const p = polOf(it, r); t.style.setProperty('--pm', p.m * K + 'px'); t.style.setProperty('--pb', (p.b - p.m) * K + 'px'); t.style.rotate = p.ang ? p.ang + 'deg' : ''; t.style.zIndex = it.kind === 'vid' ? 1 : 2; }
+    else { t.style.rotate = ''; t.style.zIndex = ''; }
     const c = coverRect(r, it.ar, it.crop);
     const set = m => { if (!m) return; m.style.left = (c.x - r.x) * K + 'px'; m.style.top = (c.y - r.y) * K + 'px'; m.style.width = c.w * K + 'px'; m.style.height = c.h * K + 'px'; };
     set(it.media); set(it.pv);

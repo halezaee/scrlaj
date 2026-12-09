@@ -247,6 +247,10 @@ function layoutRects() {
     });
   }
   if (S.tree) { if (S.tree.root) place(S.tree, 0, 0, W, H); else place(S.tree, g, g, W - 2 * g, H - 2 * g); }
+  if (S.bstyle === 'polaroid') rects.forEach((r, i) => { // the cell is the whole polaroid card; the picture sits inside its frame
+    if (!r) return; const k = Math.min(r.w, r.h); const m = Math.max(3, k * 0.045), b = Math.max(10, k * 0.15);
+    rects[i] = { x: r.x + m, y: r.y + m, w: Math.max(1, r.w - 2 * m), h: Math.max(1, r.h - m - b), pm: m, pb: b };
+  });
   return { rects, divs, W, H };
 }
 function slideOfItem(i) { // slides mode: index of the region holding item i
