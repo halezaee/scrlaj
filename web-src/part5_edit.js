@@ -4,7 +4,7 @@ function goEdit() {
   onEdit = true; $('#pick').classList.add('behind'); $('#edit').classList.remove('away');
   $('#swipeBtn').classList.toggle('hide', S.mode !== 'slides');
   $('#editTitle').textContent = S.mode === 'slides' ? 'Slides' : S.mode === 'sticker' ? 'Sticker' : 'Collage';
-  S.view = { z: 1, x: 0, y: 0 }; drawBoard(); setTimeout(drawBoard, 320);
+  S.view = { z: 1, x: 0, y: 0 }; S.page = 0; drawBoard(); setTimeout(drawBoard, 320);
   const seen = +(localStorage.getItem('sjTips') || 0); localStorage.setItem('sjTips', seen + 1);
   const tip = $('#tip'); tip.classList.toggle('gone', seen >= 3); tip.style.opacity = '';
   clearTimeout(goEdit.tt); goEdit.tt = setTimeout(() => { tip.style.opacity = 0; setTimeout(() => { tip.classList.add('gone'); drawBoard(); }, 450); }, 6000);
@@ -135,8 +135,13 @@ const SHEETS = {
   },
   bg(B) {
     const r = mk('div', 'dots');
-    BGS.forEach(c => { const d = mk('button', 'dot' + (S.bg === c ? ' on' : '')); d.style.background = c; d.onclick = () => { S.bg = c; drawBoard(); buildSheet(); }; r.appendChild(d); });
+    BGS.forEach(c => { const d = mk('button', 'dot' + (S.bg === c && !S.bgImg ? ' on' : '')); d.style.background = c; d.onclick = () => { S.bg = c; setBgImg(null); buildSheet(); }; r.appendChild(d); });
     B.appendChild(r);
+    // your own picture as the background (Hale 2026-12-29), collage and slides
+    const q = mk('div', 'qline'); const a = mk('button', 'pill soft' + (S.bgImg ? ' on' : ''), S.bgImg ? 'Change picture' : 'Use a picture');
+    a.onclick = () => $('#bgPick').click(); q.appendChild(a);
+    if (S.bgImg) { const x = mk('button', 'pill soft', 'Remove picture'); x.onclick = () => { setBgImg(null); buzz(); buildSheet(); }; q.appendChild(x); }
+    B.appendChild(q);
     if (!S.gap) { const n = mk('div', 'hint2'); n.textContent = 'Add some spacing in Borders to see the background between photos.'; B.appendChild(n); }
   },
   swap(B) {
@@ -169,11 +174,28 @@ const SHEETS = {
   },
   text(B) { buildTextSheet(B); },
   styles(B) { // slide styles (Hale 2026-12-28)
-    const g = mk('div', 'sgrid');
-    SSTYLES.forEach(([k, n]) => { const b = mk('button', 'sopt' + ((S.sstyle || 'none') === k ? ' on' : '')); b.appendChild(stIcon(k)); const l = mk('span'); l.textContent = n; b.appendChild(l);
-      b.onclick = () => { if ((S.sstyle || 'none') === k) return; stApply(k); buzz(); buildSheet(); }; g.appendChild(b); });
-    B.appendChild(g);
-    const n = mk('div', 'hint2'); n.textContent = SST[S.sstyle] ? 'Drag a photo to move it. Pull its corner dot to resize. Pinch to zoom inside. Shuffle for a new arrangement.' : 'Pick a style. Its words are normal texts you can change.'; B.appendChild(n);
+    // slides: a style for every slide, or just for one (Hale 2026-12-29)
+    let tgt = 'all';
+    if (S.mode === 'slides') {
+      if (S.stTarget !== 'all' && typeof S.stTarget === 'number' && (S.stTarget >= S.slides || isVideoSlide(S.stTarget))) S.stTarget = 'all';
+      tgt = S.stTarget == null ? 'all' : S.stTarget;
+      const row = mk('div', 'stgt'); const chip = (label, v, dis) => { const b = mk('button', 'pill soft' + (tgt === v ? ' on' : '')); b.textContent = label; b.disabled = !!dis;
+        b.onclick = () => { S.stTarget = v; if (typeof v === 'number' && pagerOn()) { S.page = v; fitBoard(); } buzz(); buildSheet(); }; row.appendChild(b); };
+      chip('All slides', 'all');
+      for (let k = 0; k < S.slides; k++) chip('Slide ' + (k + 1), k, isVideoSlide(k));
+      B.appendChild(row);
+    }
+    const cur = tgt === 'all' ? (stOn() || SST[S.sstyle] ? S.sstyle : 'none') : stSlideSt(tgt);
+    const group = (title, list, icon) => {
+      if (title) { const h = mk('div', 'shd'); h.textContent = title; B.appendChild(h); }
+      const g = mk('div', 'sgrid');
+      list.forEach(([k, n]) => { const b = mk('button', 'sopt' + (cur === k ? ' on' : '')); b.appendChild(k === 'none' ? stIcon('none') : icon(k)); const l = mk('span'); l.textContent = n; b.appendChild(l);
+        b.onclick = () => { if (cur === k) return; stApply(k, tgt); buzz(); buildSheet(); }; g.appendChild(b); });
+      B.appendChild(g);
+    };
+    if (S.mode === 'collage') group('', CSTYLES, stFxIcon);
+    else { group('Layouts', SSTYLES, stIcon); group('Window', WSTYLES, stFxIcon); group('Collage looks', CSTYLES.filter(c => c[0] !== 'none'), stFxIcon); }
+    const n = mk('div', 'hint2'); n.textContent = stOn() ? 'Drag a photo to move it. Pull its corner dot to resize. Pinch to zoom inside. Shuffle for a new arrangement.' : 'Pick a style. Its words are normal texts you can change.'; B.appendChild(n);
   },
   move(B) { // Hale 2026-12-09: sliders to place the chosen text exactly
     if (S.sel < 0 && S.texts.length) { S.sel = S.texts.length - 1; drawTexts(); }
@@ -245,6 +267,7 @@ const TDEF = { font: 'classic', color: '#FFFFFF', style: 'plain', size: 8, boxAu
 function curText() { return S.sel >= 0 ? S.texts[S.sel] : null; }
 function slideInView() {
   if (S.mode !== 'slides') return -1;
+  if (pagerOn()) return clamp(S.page || 0, 0, S.slides - 1);
   if (S.view.z <= 1.01) return 0;
   const r = $('#stage').getBoundingClientRect(); const p = toLogical(r.left + r.width / 2, r.top + r.height / 2);
   return clamp(Math.floor(p.x / LOGICAL), 0, S.slides - 1);

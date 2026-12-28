@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="sj-build" content="1798473848">
+<meta name="sj-build" content="1798478980">
 <meta name="sj-native" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="author" content="Hale Irwin">
@@ -355,7 +355,7 @@ body.m-sticker #board{background-color:#fff!important;background-image:linear-gr
 #sheetBody .hrow.b5{gap:6px;flex-wrap:nowrap}.hrow.b5 .opt{min-width:0;padding:8px 6px 6px;font-size:12px}
 
 /* slide styles (Hale 2026-12-28) */
-body:not(.m-slides) .tool[data-t=styles]{display:none}
+body.m-sticker .tool[data-t=styles]{display:none}
 .sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px 2px}
 .sopt{border:0;background:var(--bg);border-radius:14px;padding:6px 4px 5px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--muted);font-size:11.5px;font-weight:700;min-width:0}
 .sopt.on{background:var(--accent);color:var(--bg)}
@@ -369,6 +369,16 @@ body:not(.m-slides) .tool[data-t=styles]{display:none}
 .tile.s-film{box-shadow:0 0 0 var(--sf) #111,0 0 12px var(--sf) rgba(0,0,0,.3)}
 .tile .sfx{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
 body.saving .tile.ssel::after{display:none}body.saving .tile.ssel{outline:0}
+.shd{font-size:12px;font-weight:800;color:var(--muted);margin:6px 4px 2px;letter-spacing:.04em;text-transform:uppercase}
+#stMid,#stOver{position:absolute;inset:0;pointer-events:none}#stMid{z-index:2}#stOver{z-index:4}
+.scard{position:absolute;box-shadow:0 6px 18px rgba(0,0,0,.35)}.sclip{position:absolute;line-height:0;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}.sclipbox{position:absolute}
+#pager{display:none;position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:7;align-items:center;gap:6px;background:var(--raised);border-radius:20px;padding:4px 6px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+body.pg #pager{display:flex}
+#pager button{border:0;background:transparent;color:var(--fg);font-size:22px;font-weight:800;width:34px;height:30px;border-radius:15px;line-height:1}
+#pager button:disabled{opacity:.25}
+#pager #pgAll{width:auto;font-size:13px;padding:0 10px;background:var(--accent);color:var(--onaccent)}
+#pgNum{font-size:14px;font-weight:800;min-width:54px;text-align:center}
+.stgt{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}.stgt .pill{flex:0 0 auto;font-size:13px;padding:7px 12px}.stgt .pill.on{background:var(--accent);color:var(--bg)}
 
 </style>
 </head>
@@ -426,7 +436,7 @@ body.saving .tile.ssel::after{display:none}body.saving .tile.ssel{outline:0}
     <button id="swipeBtn" class="chip hide">Preview</button>
     <button id="saveBtn" class="pill">Save</button>
   </header>
-  <div id="stage"><button id="unzoom">Reset zoom</button><div id="tip">Use Swap to switch two photos · drag a line to resize<br>Drag to move inside a tile · pinch to zoom</div></div>
+  <div id="stage"><div id="pager"><button id="pgPrev" aria-label="Previous slide">‹</button><span id="pgNum">1 / 3</span><button id="pgNext" aria-label="Next slide">›</button><button id="pgAll">See all</button></div><button id="unzoom">Reset zoom</button><div id="tip">Use Swap to switch two photos · drag a line to resize<br>Drag to move inside a tile · pinch to zoom</div></div>
   <div id="shufRow"><button class="round" id="stkDel" aria-label="Delete text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/></svg></button><button id="shuffleBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.5c4 0 5.5 10 10 10H21M18 14l3 3-3 3M3 17h3.5c1.7 0 2.9-1.6 3.9-3.5M13.6 9.6C14.6 8.1 15.7 7 17.5 7H21M18 4l3 3-3 3"/></svg><span>Shuffle</span></button></div>
   <div id="dock">
     <div id="toolRow">
@@ -455,6 +465,7 @@ body.saving .tile.ssel::after{display:none}body.saving .tile.ssel{outline:0}
 <div id="carousel"><div class="cHead"><span id="cTitle">Preview</span><button class="pill light" id="cClose">Done</button></div><div id="cTrack"></div><div id="cDots"></div></div>
 <div id="saveBar" class="hide"><div id="saveText">Ready</div><button class="pill light" id="saveGo">Save to Photos</button><button class="x" id="saveX" aria-label="Close">✕</button></div>
 <input type="file" id="filePick" accept="image/*,video/*" multiple hidden>
+<input type="file" id="bgPick" accept="image/*" hidden>
 <div id="note"></div>
 <div id="wait"><div class="spinner"></div><div id="waitText">Working…</div><div id="waitBar"><i></i></div><div id="waitHint">Keep SCRLAJ open until it's saved</div></div>
 <script>
@@ -469,8 +480,12 @@ var SST = {
 };
 var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 var CAPTIONS = ['Eat more good food', 'Read more books', 'See the sea more', 'Call home more', 'Dance more', 'Sleep early (maybe)', 'Walk more', 'Laugh more'];
-function stOn() { return S.mode === 'slides' && !!SST && !!SST[S.sstyle] && !!(S.tree && S.tree.root); }
-function stSig() { return [S.sstyle, S.seed, S.shape, S.slides, S.items.map(it => it.kind[0]).join(''), (S.tree && S.tree.sl || []).join(',')].join('|'); }
+function stOn() {
+  if (!SST) return false; const d = SST[S.sstyle];
+  if (S.mode === 'slides') return !!(d || stHasOv()) && !!(S.tree && S.tree.root);
+  return S.mode === 'collage' && !!d && !!d.c && S.items.length > 0;
+}
+function stSig() { return [S.mode, S.sstyle, JSON.stringify(S.slideSt || {}), S.seed, S.shape, S.ratio, S.slides, S.items.map(it => it.kind[0]).join(''), (S.tree && S.tree.sl || []).join(',')].join('|'); }
 function stLeaves(n, out) {
   if (!n) return out; if (n.i !== undefined) out.push(n.i);
   if (n.k) n.k.forEach(k => stLeaves(k, out));
@@ -543,35 +558,71 @@ var STPLACE = {
     if (first) { const c = cells[0]; F.texts.push({ text: String(new Date().getFullYear()).split('').join(' '), x: c.x + c.w / 2, y: H * 0.86, font: 'type', color: '#7B1E2B', size: 5.2, style: 'box', boxColor: '#FFFFFF' }); }
   }
 };
+function stSlideSt(gs) { const v = S.slideSt && S.slideSt[gs]; return v || S.sstyle || 'none'; }
+function stHasOv() { return !!(S.slideSt && Object.keys(S.slideSt).length); }
+// runs a placer; collage placers work from 0, so their output is moved over by X
+function stPlace(st, L, X, Wr, H, R, F, first, span) {
+  if (st === 'none') { stPlaceNone(L, X, Wr, H, R, F); return; }
+  if (!SST[st] || !SST[st].c) { STPLACE[st](L, X, Wr, H, R, F, first, span); return; }
+  const G = Object.assign({}, F, { rects: [], texts: [], deco: [] }); STPLACE[st](L, 0, Wr, H, R, G, first, span);
+  G.rects.forEach((r, i) => { if (r) { r.x += X; F.rects[i] = r; } });
+  G.texts.forEach(t => { t.x += X; F.texts.push(t); }); G.deco.forEach(d => { d.x += X; F.deco.push(d); });
+  F.cap = G.cap; F.mon = G.mon;
+}
+function stPlaceNone(L, X, Wr, H, R, F) { // the classic seamless look, but just for this slide
+  const g = S.gap;
+  if (L.length === 1) { F.rects[L[0]] = { x: X + g, y: g, w: Wr - 2 * g, h: H - 2 * g }; return; }
+  const t = fitTree(L, (Wr - 2 * g) / Math.max(1, H - 2 * g), R); const tmp = []; placeFit(t, X + g, g, Wr - 2 * g, H - 2 * g, g, tmp);
+  L.forEach(i => { if (tmp[i]) F.rects[i] = tmp[i]; });
+}
 function stLayout() {
   if (S.free && S.free.sig === stSig()) return S.free;
   const { H } = canvasSize(); const R = rng(S.seed * 31 + 7);
-  const F = { sig: stSig(), rects: [], reg: [], lab: [], texts: [], cap: 0, mon: 0 };
+  const F = { sig: stSig(), rects: [], reg: [], lab: [], texts: [], deco: [], sty: [], regions: [], cap: 0, mon: 0, ar: i => (S.items[i] || {}).ar || 1 };
+  if (S.mode === 'collage') { const { W } = canvasSize(); const L = S.items.map((_, i) => i); stPlace(S.sstyle, L, 0, W, H, R, F, true, W / LOGICAL); L.forEach(i => { F.reg[i] = { X: 0, W }; F.sty[i] = S.sstyle; }); F.regions.push({ X: 0, W, st: S.sstyle }); S.free = F; return F; }
   let s0 = 0, first = true;
   S.tree.k.forEach((kid, j) => {
-    const span = S.tree.sl[j], X = s0 * LOGICAL, Wr = span * LOGICAL; s0 += span;
+    const span = S.tree.sl[j], g0 = s0, X = s0 * LOGICAL, Wr = span * LOGICAL; s0 += span;
     if (S.tree.vid[j]) return;
     const L = stLeaves(kid, []).filter((v, k, a) => a.indexOf(v) === k).sort((a, b) => a - b); if (!L.length) return;
-    // each slide of the group gets its own share of the photos, in pick order, so no slide is left empty
-    let k = 0;
-    for (let s = 0; s < span; s++) {
-      const cnt = Math.floor(L.length / span) + (s < L.length % span ? 1 : 0); const part = L.slice(k, k + cnt); k += cnt;
-      if (part.length) STPLACE[S.sstyle](part, X + s * LOGICAL, LOGICAL, H, R, F, first && s === 0, 1);
+    const sts = []; for (let s = 0; s < span; s++) sts.push(stSlideSt(g0 + s));
+    const ov = sts.some((st, s) => S.slideSt && S.slideSt[g0 + s]);
+    const uni = sts.every(st => st === sts[0]) && !ov;
+    L.forEach(i => F.reg[i] = { X, W: Wr }); // photos may stretch over any slide of their own run, never over a video slide
+    if (uni) {
+      const st = sts[0]; if (st === 'none') return; // untouched: the seamless layout stays
+      F.regions.push({ X, W: Wr, st }); L.forEach(i => F.sty[i] = st);
+      if (STPLACE[st].whole && !(SST[st] && SST[st].c)) { stPlace(st, L, X, Wr, H, R, F, first, span); first = false; return; }
+      let k = 0; // each slide of the run gets its own share of the photos, in pick order
+      for (let s = 0; s < span; s++) { const cnt = Math.floor(L.length / span) + (s < L.length % span ? 1 : 0); const part = L.slice(k, k + cnt); k += cnt;
+        if (part.length) stPlace(st, part, X + s * LOGICAL, LOGICAL, H, R, F, first && s === 0, 1); }
+      first = false; return;
     }
-    L.forEach(i => F.reg[i] = { X, W: Wr }); first = false;
+    let k = 0; // a style chosen for each slide
+    for (let s = 0; s < span; s++) {
+      const cnt = Math.floor(L.length / span) + (s < L.length % span ? 1 : 0); const part = L.slice(k, k + cnt); k += cnt; const st = sts[s];
+      F.regions.push({ X: X + s * LOGICAL, W: LOGICAL, st, own: true }); part.forEach(i => F.sty[i] = st);
+      if (part.length) stPlace(st, part, X + s * LOGICAL, LOGICAL, H, R, F, true, 1);
+    }
   });
   S.free = F; return F;
 }
-function stApply(id) {
-  S.texts = S.texts.filter(t => !t.sty); S.sel = -1; S.sstyle = id; S.free = null; stTileDom.sel = null;
-  if (SST[id]) {
-    S.bg = SST[id].bg; S.bstyle = 'solid'; S.items.forEach(it => it.crop = { z: 1, x: 0, y: 0 });
-    if (stOn()) { const F = stLayout(); const { W, H } = canvasSize();
-      F.texts.forEach(o => S.texts.push(Object.assign({}, TDEF, { style: 'plain', boxAuto: false, boxColor: '#000000', rot: 0, warp: null }, o, { x: clamp(o.x / W, 0, 1), y: clamp(o.y / H, 0, 1), sty: id }))); }
-  } else S.bg = '#FFFFFF';
+function stNewText(o, id) { const { W, H } = canvasSize(); return Object.assign({}, TDEF, { style: 'plain', boxAuto: false, boxColor: '#000000', rot: 0, warp: null }, o, { x: clamp(o.x / W, 0, 1), y: clamp(o.y / H, 0, 1), sty: id }); }
+// target: 'all', or a slide number (slides only)
+function stApply(id, target) {
+  const { W } = canvasSize(); const one = S.mode === 'slides' && typeof target === 'number';
+  const inSlide = (t, k) => Math.floor(t.x * W / LOGICAL) === k;
+  S.sel = -1; S.free = null; stTileDom.sel = null; S.items.forEach(it => it.crop = { z: 1, x: 0, y: 0 });
+  if (one) {
+    S.slideSt = S.slideSt || {}; S.texts = S.texts.filter(t => !(t.sty && inSlide(t, target)));
+    if (id === (S.sstyle || 'none')) delete S.slideSt[target]; else S.slideSt[target] = id;
+  } else { S.texts = S.texts.filter(t => !t.sty); S.sstyle = id; S.slideSt = {}; S.bg = SST[id] ? SST[id].bg : '#FFFFFF'; }
+  if (SST[id]) S.bstyle = 'solid';
+  if (stOn()) { const F = stLayout(); F.texts.forEach(o => { if (!one || Math.floor(o.x / LOGICAL) === target) S.texts.push(stNewText(o, id)); }); }
   drawBoard();
 }
-function stOff() { if (SST[S.sstyle]) { S.sstyle = 'none'; S.free = null; S.texts = S.texts.filter(t => !t.sty); } }
+function stOff() { if (SST[S.sstyle] || stHasOv()) { S.sstyle = 'none'; S.slideSt = {}; S.free = null; S.texts = S.texts.filter(t => !t.sty); } }
+function stStyleOf(it) { const i = S.items.indexOf(it); const v = S.free && S.free.sty[i]; return v && v !== 'none' ? v : ''; }
 /* ----- drawing ----- */
 function stRand(seed) { return rng(seed); }
 function stCowPaths(W, H) { // blobs in logical units, cached per size + seed
@@ -585,8 +636,20 @@ function stCowPaths(W, H) { // blobs in logical units, cached per size + seed
   stCowPaths.k = key; stCowPaths.v = out; return out;
 }
 function stBack(x, rects, e, ox, vw, W, H) {
-  if (!stOn()) return;
-  const st = S.sstyle;
+  if (!stOn() || !S.free) return;
+  S.free.regions.forEach(g => {
+    if (g.X + g.W < ox || g.X > ox + vw) return;
+    x.save(); x.beginPath(); x.rect((g.X - ox) * e, 0, g.W * e, H * e); x.clip();
+    if (g.own && !S.bgImg) { x.fillStyle = SST[g.st] ? SST[g.st].bg : '#FFFFFF'; x.fillRect((g.X - ox) * e, 0, g.W * e, H * e); }
+    stBackOne(x, g.st, e, ox, vw, W, H); x.restore();
+  });
+  if (S.free.lab.length) {
+    x.save(); x.fillStyle = '#4A4540'; x.textAlign = 'center'; x.textBaseline = 'top';
+    S.free.lab.forEach((t, i) => { const r = rects[i]; if (!t || !r) return; const fs = clamp(r.w * 0.11, 16, 46); x.font = '400 ' + (fs * e) + 'px SjElegant,Georgia,serif'; x.fillText(t, (r.x + r.w / 2 - ox) * e, (r.y + r.h + fs * 0.45) * e); });
+    x.restore();
+  }
+}
+function stBackOne(x, st, e, ox, vw, W, H) {
   if (st === 'cowhide') {
     stCowPaths(W, H).forEach(b => {
       const p = b.pts, n = p.length; x.beginPath();
@@ -601,11 +664,6 @@ function stBack(x, rects, e, ox, vw, W, H) {
     x.save(); x.fillStyle = 'rgba(242,217,200,.92)'; x.font = '400 ' + (26 * e) + 'px SjType,monospace'; x.textAlign = 'center'; x.textBaseline = 'middle';
     const cols = Math.ceil(W / cs), rows = Math.ceil(H / cs);
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const ch = L[(R() * L.length) | 0]; const cx = c * cs + cs / 2; if (cx < ox - cs || cx > ox + vw + cs) continue; x.fillText(ch, (cx - ox) * e, (r * cs + cs / 2) * e); }
-    x.restore();
-  }
-  if (st === 'months' && S.free) {
-    x.save(); x.fillStyle = '#4A4540'; x.textAlign = 'center'; x.textBaseline = 'top';
-    S.free.lab.forEach((t, i) => { const r = rects[i]; if (!t || !r) return; const fs = clamp(r.w * 0.11, 16, 46); x.font = '400 ' + (fs * e) + 'px SjElegant,Georgia,serif'; x.fillText(t, (r.x + r.w / 2 - ox) * e, (r.y + r.h + fs * 0.45) * e); });
     x.restore();
   }
 }
@@ -643,9 +701,11 @@ function stImage(x, st, src, dx, dy, dw, dh, X, Y, W, H) {
 }
 // the board (DOM) look of one styled tile
 function stTileDom(t, it, r, i) {
-  const st = stOn() && it.kind !== 'vid' ? S.sstyle : '';
+  const st = stOn() && it.kind !== 'vid' ? stStyleOf(it) : '';
   ['s-cap', 's-cow', 's-film', 's-ws', 'sfree', 'ssel'].forEach(c => t.classList.remove(c));
   let fx = t.querySelector('.sfx');
+  if (t._fx) { t._fx = false; t.style.boxShadow = ''; [it.media, it.pv].forEach(m => { if (m) { m.style.filter = ''; m.style.transform = ''; } }); }
+  if (stOn() && r.fx) { if (fx) fx.remove(); t.classList.add('sfree'); if (i === stTileDom.sel) t.classList.add('ssel'); t._fx = true; stFxDom(t, it, r); return; }
   if (!st) { if (fx) fx.remove(); return; }
   t.classList.add('sfree'); if (i === stTileDom.sel) t.classList.add('ssel');
   if (st === 'caption' || st === 'months') t.classList.add('s-cap');
@@ -690,6 +750,270 @@ function stResize(i, p, ar) {
   const r = S.free.rects[i]; const g = S.free.reg[i]; const { H } = canvasSize();
   let w = Math.max(p.x - r.x, (p.y - r.y) * ar, 80); w = Math.min(w, g ? g.X + g.W - r.x : w, H * ar); r.w = w; r.h = w / ar;
 }
+/* ---------- Window family (slides) + collage styles (Hale 2026-12-29) ----------
+   Each placed rect can carry fx: { bg (backdrop, drawn under everything), ring (frame width as a share of the short side),
+   rc (frame colour), rb (extra bottom), sh (shadow), rad (corner share), rot (tilt, photos only), filt ('blur'|'gray'|'dim'|'blurdim') } */
+var WINV = {
+  win: { ring: 0.014 }, winblur: { ring: 0.014, sh: 1, bgf: 'blur' }, winmono: { ring: 0.014, bgf: 'gray' },
+  winprint: { ring: 0.04, rb: 0.12, sh: 1, tilt: 1 }, winnight: { ring: 0.012, sh: 1, bgf: 'blurdim' }, winsoft: { ring: 0, rad: 0.06, sh: 1 }
+};
+var WSTYLES = [['win', 'Window'], ['winpage', 'Pages'], ['winblur', 'Blur'], ['winmono', 'Mono'], ['winprint', 'Print'], ['winnight', 'Night'], ['winsoft', 'Soft']];
+var CSTYLES = [['none', 'Classic'], ['cwin', 'Window'], ['cmem', 'Memories'], ['cfilm', 'Film strip'], ['cstrips', 'Strips'],
+  ['cgrid', 'Grid'], ['cpage', 'Page'], ['coffset', 'Offset'], ['cscrap', 'Scrapbook']];
+Object.assign(SST, { win: { bg: '#E9EEF0' }, winpage: { bg: '#FFFFFF' }, winblur: { bg: '#E9EEF0' }, winmono: { bg: '#E9EEF0' }, winprint: { bg: '#E9EEF0' }, winnight: { bg: '#1A1F24' }, winsoft: { bg: '#E9EEF0' },
+  cwin: { bg: '#E9EEF0', c: 1 }, cmem: { bg: '#E9EEF0', c: 1 }, cfilm: { bg: '#1A1A1A', c: 1 }, cstrips: { bg: '#2B3A4A', c: 1 }, cgrid: { bg: '#1E2A22', c: 1 },
+  cpage: { bg: '#FFFFFF', c: 1 }, coffset: { bg: '#E9EEF0', c: 1 }, cscrap: { bg: '#222222', c: 1 } });
+function stFx(o) { return Object.assign({ bg: false, ring: 0, rc: '#FFFFFF', rb: 0, sh: 0, rad: 0, rot: 0, filt: '' }, o || {}); }
+function stTilt(R, a, b) { return (R() < 0.5 ? -1 : 1) * (a + R() * (b - a)); }
+function stBgRect(F, i, x, y, w, h, filt) { F.rects[i] = { x, y, w, h, fx: stFx({ bg: true, filt: filt || '' }) }; }
+function winPlace(v) {
+  return function (L, X, Wr, H, R, F, first, span) {
+    const n = L.length, b = n <= 2 ? 1 : Math.max(1, Math.min(Math.ceil(span / 2), n - 1));
+    const bgs = L.slice(0, b), fr = L.slice(b);
+    const sp = Math.max(1, Math.round(Wr / LOGICAL)); let s0 = 0; // each backdrop covers whole slides, so no edge lands mid-slide
+    bgs.forEach((i, k) => { const c = Math.floor(sp / b) + (k < sp % b ? 1 : 0); stBgRect(F, i, X + s0 * Wr / sp, 0, c * Wr / sp, H, v.bgf); s0 += c; });
+    // frames sit in short rows centred on the seams, so they run across from one slide to the next
+    const span0 = Math.round(Wr / LOGICAL), centres = [];
+    for (let s = 1; s < span0; s++) centres.push(X + s * LOGICAL); if (!centres.length) centres.push(X + Wr / 2);
+    const m = fr.length, per = Math.ceil(m / centres.length), gap = 26; let k = 0;
+    centres.forEach((cx, ci) => {
+      const part = fr.slice(k, k + per); k += per; if (!part.length) return;
+      const fw = Math.min(360, (Math.min(Wr, centres.length > 1 ? LOGICAL * 0.94 : 1500) - gap * (part.length + 1)) / part.length);
+      const fs = part.map(i => stFit(F.ar(i), fw, H * 0.5)); const tot = fs.reduce((a, f) => a + f.w, 0) + gap * (part.length - 1);
+      let x = clamp(cx - tot / 2, X + 12, X + Wr - tot - 12); const cy = H * (0.4 + (R() - 0.5) * 0.12);
+      part.forEach((i, j) => { const f = fs[j];
+        F.rects[i] = { x, y: cy - f.h / 2 + (R() - 0.5) * H * 0.04, w: f.w, h: f.h, fx: stFx({ ring: v.ring, rb: v.rb || 0, sh: v.sh, rad: v.rad || 0, rot: v.tilt ? stTilt(R, 1.5, 4.5) : 0 }) }; x += f.w + gap; });
+    });
+    if (first) F.texts.push({ text: 'somewhere \u203A everywhere', x: X + LOGICAL / 2, y: H * 0.07, font: 'round', color: '#FFFFFF', size: 2.4 });
+  };
+}
+function winPage(L, X, Wr, H, R, F, first, span) { // window slides with plain white page slides in between
+  const types = []; for (let s = 0; s < span; s++) types.push(span > 1 && s % 2 === 1 ? 'p' : 'w');
+  const al = types.map(() => []); let k = 0;
+  types.forEach((t, s) => { if (k < L.length) al[s].push(L[k++]); });
+  types.forEach((t, s) => { if (t === 'p' && k < L.length) al[s].push(L[k++]); });
+  for (let s = 0; k < L.length; s = (s + 1) % span) if (types[s] === 'w' || types.every(t => t === 'p')) al[s].push(L[k++]);
+  al.forEach((part, s) => {
+    const x0 = X + s * LOGICAL; if (!part.length) return;
+    if (types[s] === 'p') {
+      const m = 70, gap = 40, hh = (H * 0.86 - m - gap * (part.length - 1)) / part.length;
+      part.forEach((i, j) => { F.rects[i] = { x: x0 + m, y: m + j * (hh + gap), w: LOGICAL - 2 * m, h: hh, fx: stFx() }; });
+      F.texts.push({ text: F.cap < CAPTIONS.length ? CAPTIONS[F.cap] : 'Your words here', x: x0 + LOGICAL / 2, y: H * 0.93, font: 'elegant', color: '#222222', size: 2.6 }); F.cap++;
+    } else winPlace(WINV.win)(part, x0, LOGICAL, H, R, F, first && s === 0, 1);
+  });
+}
+winPage.whole = true;
+Object.keys(WINV).forEach(k => { STPLACE[k] = winPlace(WINV[k]); STPLACE[k].whole = true; });
+STPLACE.winpage = winPage;
+/* collage styles: the whole canvas is one region */
+function cScatter(L, W, H, R, F, o) {
+  const m = Math.min(W, H) * 0.06; const cells = stGrid(L.length, m, m + (o.top || 0), W - 2 * m, H - 2 * m - (o.top || 0), 0.85);
+  L.forEach((i, j) => { const c = cells[j]; const sc = o.sc0 + R() * o.sc1; const f = stFit(F.ar(i), c.w * sc, c.h * sc);
+    F.rects[i] = { x: c.x + R() * (c.w - f.w), y: c.y + R() * (c.h - f.h), w: f.w, h: f.h, fx: stFx(o.fx(R)) }; });
+}
+Object.assign(STPLACE, {
+  cwin(L, X, W, H, R, F) {
+    stBgRect(F, L[0], 0, 0, W, H); cScatter(L.slice(1), W, H, R, F, { sc0: 0.62, sc1: 0.22, fx: () => ({ ring: 0.025, sh: 1 }) });
+    F.texts.push({ text: 'one fine day', x: W * 0.3, y: H * 0.5, font: 'script', color: '#FFFFFF', size: Math.min(W, H) / 1000 * 6 });
+  },
+  cmem(L, X, W, H, R, F) {
+    stBgRect(F, L[0], 0, 0, W, H); cScatter(L.slice(1), W, H, R, F, { sc0: 0.7, sc1: 0.22, fx: R => ({ ring: 0.035, rb: 0.1, sh: 1, rot: stTilt(R, 2, 6) }) });
+    F.texts.push({ text: 'Summer', x: W * 0.5, y: H * 0.06, font: 'hand', color: '#FFFFFF', size: Math.min(W, H) / 1000 * 6 });
+  },
+  cfilm(L, X, W, H, R, F) {
+    stBgRect(F, L[0], 0, 0, W, H); const fr = L.slice(1); if (!fr.length) return;
+    const cols = Math.ceil(fr.length / 4), rows = Math.ceil(fr.length / cols); const sw = Math.min(W * 0.44, W * 0.84 / cols);
+    const k = Math.min(sw, H) * 0.05, top = H * 0.06, hh = (H * 0.88 - (rows - 1) * 2 * k) / rows;
+    fr.forEach((i, j) => { const c = Math.floor(j / rows), r = j % rows; const x0 = (W - cols * sw - (cols - 1) * W * 0.05) / 2 + c * (sw + W * 0.05);
+      F.rects[i] = { x: x0, y: top + r * (hh + 2 * k), w: sw, h: hh, fx: stFx({ ring: k / Math.min(sw, hh), rc: '#111111' }) }; });
+    F.texts.push({ text: 'Summer', x: W * 0.5, y: H * 0.82, font: 'script', color: '#F2C14E', size: Math.min(W, H) / 1000 * 9 });
+  },
+  cstrips(L, X, W, H, R, F) {
+    const rows = L.length > 6 ? 2 : 1, per = Math.ceil(L.length / rows), g = W * 0.022, top = H * 0.14;
+    const sw = (W - (per + 1) * g) / per, sh = (H - top - g * (rows + 1)) / rows;
+    L.forEach((i, j) => { const r = Math.floor(j / per), c = j % per; F.rects[i] = { x: g + c * (sw + g), y: top + g + r * (sh + g), w: sw, h: sh, fx: stFx({ rad: 0.14 }) }; });
+    F.texts.push({ text: 'Life is a collection of memories', x: W / 2, y: top * 0.55, font: 'round', color: '#FFFFFF', size: Math.min(4, W / 1000 * 3.4) });
+  },
+  cgrid(L, X, W, H, R, F) {
+    stBgRect(F, L[0], 0, 0, W, H, 'blurdim'); const fr = L.slice(1); if (!fr.length) return;
+    const cols = fr.length < 3 ? 1 : 2, rows = Math.ceil(fr.length / cols), mx = W * 0.14, my = H * 0.07, g = Math.min(W, H) * 0.035;
+    const cw = (W - 2 * mx - (cols - 1) * g) / cols, ch = (H * 0.86 - my - (rows - 1) * g) / rows;
+    const lastN = fr.length - (rows - 1) * cols;
+    fr.forEach((i, j) => { const r = Math.floor(j / cols), c = j % cols; const off = r === rows - 1 ? (cols - lastN) * (cw + g) / 2 : 0; F.rects[i] = { x: mx + off + c * (cw + g), y: my + r * (ch + g), w: cw, h: ch, fx: stFx({ sh: 1 }) }; });
+    F.texts.push({ text: 'See you on the next trip', x: W / 2, y: H * 0.95, font: 'type', color: '#F2C14E', size: Math.min(W, H) / 1000 * 2.6 });
+  },
+  cpage(L, X, W, H, R, F) {
+    const n = L.length, cols = n > 3 ? 2 : 1, rows = Math.ceil(n / cols), m = Math.min(W, H) * 0.06, g = m * 0.6, side = W * 0.1;
+    const cw = (W - 2 * m - side - (cols - 1) * g) / cols, ch = (H - 2 * m - (rows - 1) * g) / rows;
+    L.forEach((i, j) => { const r = Math.floor(j / cols), c = j % cols; F.rects[i] = { x: m + c * (cw + g), y: m + r * (ch + g), w: cw, h: ch, fx: stFx() }; });
+    F.texts.push({ text: 'SOMEWHERE NEW', x: W - side / 2 - m * 0.4, y: H * 0.2, font: 'poster', color: '#111111', size: Math.min(W, H) / 1000 * 3, rot: 90 });
+  },
+  coffset(L, X, W, H, R, F) {
+    stBgRect(F, L[0], 0, 0, W, H); const fr = L.slice(1), n = fr.length; if (!n) return;
+    const s = Math.min(W, H) * (n <= 2 ? 0.52 : n <= 4 ? 0.42 : 0.34);
+    fr.forEach((i, j) => { const t = n === 1 ? 0.5 : j / (n - 1); const f = stFit(F.ar(i), s, s * 1.2);
+      F.rects[i] = { x: W * 0.08 + t * (W * 0.84 - f.w), y: H * 0.1 + t * (H * 0.8 - f.h), w: f.w, h: f.h, fx: stFx({ sh: 1 }) }; });
+  },
+  cscrap(L, X, W, H, R, F) {
+    cScatter(L, W, H, R, F, { sc0: 0.84, sc1: 0.14, top: 0, fx: R => ({ ring: 0.03, sh: 1, rot: stTilt(R, 1, 5) }) });
+    ['SUMMER', 'AUTUMN', 'WINTER', 'SPRING'].slice(0, Math.min(4, L.length)).forEach((w, j) => { const r = F.rects[L[j]];
+      F.texts.push({ text: w, x: r.x + r.w * 0.3, y: r.y + 4, font: 'hand', color: '#FFFFFF', size: Math.min(W, H) / 1000 * 3.4, style: 'box', boxColor: '#E8742A' }); });
+  }
+});
+['cwin', 'cmem', 'cfilm', 'cstrips', 'cgrid', 'cpage', 'coffset', 'cscrap'].forEach(k => STPLACE[k].whole = true);
+/* drawing an fx rect */
+function stFxRing(x, it, r, e, X, Y, W, H) { // rotation is set by the caller
+  const fx = r.fx, k = Math.min(r.w, r.h), m = fx.ring * k * e, b = fx.rb * k * e; if (!(m > 0 || fx.sh) || fx.bg) return;
+  x.save(); if (fx.sh) { x.shadowColor = 'rgba(0,0,0,.32)'; x.shadowBlur = Math.max(6, k * 0.04) * e; x.shadowOffsetY = k * 0.012 * e; }
+  x.fillStyle = m > 0 ? fx.rc : '#000'; pathRound(x, X - m, Y - m, W + 2 * m, H + 2 * m + b, fx.rad * k * e + (fx.rad ? m : 0)); x.fill(); x.restore();
+}
+function stFxImage(x, filt, src, dx, dy, dw, dh, X, Y, W, H) {
+  if (!filt) { x.drawImage(src, dx, dy, dw, dh); return; }
+  if (filt === 'gray') { stImage(x, 'cowhide', src, dx, dy, dw, dh, X, Y, W, H); return; }
+  if (filt === 'dim') { x.drawImage(src, dx, dy, dw, dh); x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(X, Y, W, H); return; }
+  // blur: draw small, then stretch back up (works in every browser)
+  const s = Math.max(16, Math.round(W / 28)) / W; const c = document.createElement('canvas'); c.width = Math.max(4, Math.round(W * s)); c.height = Math.max(4, Math.round(H * s));
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, (dx - X) * s, (dy - Y) * s, dw * s, dh * s);
+  const c2 = document.createElement('canvas'); c2.width = c.width * 3; c2.height = c.height * 3; const g2 = c2.getContext('2d'); g2.imageSmoothingQuality = 'high'; g2.drawImage(c, 0, 0, c2.width, c2.height);
+  x.save(); x.imageSmoothingQuality = 'high'; x.drawImage(c2, X, Y, W, H); x.restore();
+  if (filt === 'blurdim') { x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(X, Y, W, H); }
+  c.width = c.height = c2.width = c2.height = 0;
+}
+function stFxDom(t, it, r) {
+  const fx = r.fx, k = Math.min(r.w, r.h), m = fx.ring * k * K, b = fx.rb * k * K; const sh = [];
+  if (!fx.bg) { if (m > 0) { sh.push(`0 0 0 ${m}px ${fx.rc}`); if (b) sh.push(`0 ${b}px 0 ${m}px ${fx.rc}`); }
+    if (fx.sh) sh.push(`0 ${k * 0.012 * K}px ${Math.max(6, k * 0.04) * K}px ${m}px rgba(0,0,0,.32)`); }
+  t.style.boxShadow = sh.join(','); t.style.zIndex = fx.bg ? 1 : 3; t.style.borderRadius = fx.rad ? fx.rad * k * K + 'px' : t.style.borderRadius;
+  if (fx.rot && it.kind !== 'vid') t.style.rotate = fx.rot + 'deg';
+  const f = it.kind === 'vid' ? '' : { gray: 'grayscale(1)', dim: 'brightness(.58)', blur: 'blur(' + Math.max(3, r.w * K / 40) + 'px)', blurdim: 'blur(' + Math.max(3, r.w * K / 40) + 'px) brightness(.7)' }[fx.filt] || '';
+  [it.media, it.pv].forEach(md => { if (md) { md.style.filter = f; md.style.transform = /blur/.test(fx.filt) && f ? 'scale(1.08)' : ''; } });
+}
+function stFxIcon(id) { // a small picture of the style, drawn by its own placer
+  const c = mk('canvas', 'sti'); const W = 96, H = 120; c.width = W; c.height = H; const x = c.getContext('2d');
+  x.fillStyle = (SST[id] || {}).bg || '#fff'; x.fillRect(0, 0, W, H);
+  const n = id === 'cstrips' ? 4 : id === 'winpage' ? 3 : 5; const L = []; for (let i = 0; i < n; i++) L.push(i);
+  const F = { rects: [], reg: [], lab: [], texts: [], cap: 0, mon: 0, ar: i => [1.3, 0.8, 1, 0.75, 1.2][i % 5] };
+  const sc = W / LOGICAL; const PAL = ['#9DB4C0', '#C9A27C', '#A3B58C', '#D49A7A', '#8FA6B8'];
+  try { STPLACE[id](L, 0, SST[id].c ? LOGICAL : LOGICAL, SST[id].c ? LOGICAL * 1.25 : LOGICAL * 1.25, rng(3), F, true, 1); } catch (er) { return c; }
+  F.rects.forEach((r, i) => { if (!r) return; const X = r.x * sc, Y = r.y * sc, w = r.w * sc, h = r.h * sc; const fx = r.fx || stFx();
+    x.save(); if (fx.rot) { x.translate(X + w / 2, Y + h / 2); x.rotate(fx.rot * Math.PI / 180); x.translate(-X - w / 2, -Y - h / 2); }
+    const k = Math.min(w, h), m = Math.max(fx.ring ? 1 : 0, fx.ring * k); if (m || fx.sh) { x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = fx.sh ? 3 : 0; x.fillStyle = fx.rc; x.fillRect(X - m, Y - m, w + 2 * m, h + 2 * m + fx.rb * k); x.shadowBlur = 0; }
+    x.fillStyle = fx.bg ? (fx.filt === 'gray' ? '#9a9a9a' : /dim/.test(fx.filt) ? '#4C5E52' : '#7FA0B3') : PAL[i % 5]; pathRound(x, X, Y, w, h, fx.rad * k); x.fill(); x.restore(); });
+  return c;
+}
+
+/* ---------- a picture as the background (Hale 2026-12-29): collage + slides, covers the whole canvas ---------- */
+function setBgImg(v) { if (S.bgImg && S.bgImg.url && (!v || v.url !== S.bgImg.url)) try { URL.revokeObjectURL(S.bgImg.url); } catch (e) {} S.bgImg = v; invalidateSample(); drawBoard(); }
+function drawBgImg(x, e, ox, W, H) {
+  const b = S.bgImg; if (!b || !b.img || !b.img.naturalWidth) return;
+  const ar = b.img.naturalWidth / b.img.naturalHeight; let w = W, h = W / ar; if (h < H) { h = H; w = H * ar; }
+  try { x.drawImage(b.img, ((W - w) / 2 - ox) * e, (H - h) / 2 * e, w * e, h * e); } catch (er) { hlog('bg picture ' + er); }
+}
+document.addEventListener('DOMContentLoaded', () => {});
+(function () {
+  const inp = document.getElementById('bgPick'); if (!inp) return;
+  inp.addEventListener('change', async e => {
+    const f = (e.target.files || [])[0]; e.target.value = ''; if (!f) return;
+    if (f.type && !f.type.startsWith('image')) { note('Pick a photo for the background'); return; }
+    try {
+      wait(true, 'Adding your background…', 0);
+      const src = URL.createObjectURL(f); const im = await loadImage(src); const w = im.naturalWidth, h = im.naturalHeight;
+      const s = Math.min(1, 4000 / Math.max(w, h)); let url = src;
+      if (s < 0.98) { const c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); c.width = c.height = 1; if (blob) { url = URL.createObjectURL(blob); URL.revokeObjectURL(src); } }
+      const img = await loadImage(url); if (!S.gap && !stOn()) S.gap = 24; setBgImg({ img, url }); buzz();
+      if (typeof buildSheet === 'function' && sheetName === 'bg') buildSheet();
+    } catch (er) { hlog('bg pick ' + er); note("Couldn't open that picture"); }
+    finally { wait(false); }
+  });
+})();
+
+/* ---------- paper card + binder clips (Hale 2026-12-29 refs: recap board, journal) ---------- */
+var CLIP_BODY = 'M7 15 L33 15 L37 34 L3 34 Z', CLIP_LOOP = 'M11 16 C9 3 31 3 29 16';
+function stClipDraw(x, cx, cy, s, rot) { // s = clip width in px; (cx, cy) = where it bites the paper
+  x.save(); x.translate(cx, cy); if (rot) x.rotate(rot * Math.PI / 180); const k = s / 40; x.scale(k, k); x.translate(-20, -26);
+  x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 3 / k * k; x.shadowOffsetY = 1.5;
+  x.fillStyle = '#1C1C1C'; x.fill(new Path2D(CLIP_BODY)); x.shadowColor = 'transparent';
+  x.strokeStyle = '#CFCFCF'; x.lineWidth = 3; x.lineCap = 'round'; x.stroke(new Path2D(CLIP_LOOP)); x.restore();
+}
+function stDecoMid(x, e, ox) {
+  if (!S.free || !S.free.deco.length) return;
+  S.free.deco.forEach(d => {
+    if (d.type === 'card') {
+      const X = (d.x - ox) * e, Y = d.y * e, W = d.w * e, H = d.h * e; x.save();
+      if (d.rot) { x.translate(X + W / 2, Y + H / 2); x.rotate(d.rot * Math.PI / 180); x.translate(-X - W / 2, -Y - H / 2); }
+      x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 18 * e; x.shadowOffsetY = 6 * e; x.fillStyle = d.color; x.fillRect(X, Y, W, H); x.shadowColor = 'transparent';
+      if (d.grid) { x.strokeStyle = 'rgba(70,90,140,.22)'; x.lineWidth = Math.max(1, 1.6 * e); const st = d.grid * e; x.beginPath();
+        for (let gx = X + st; gx < X + W; gx += st) { x.moveTo(gx, Y); x.lineTo(gx, Y + H); } for (let gy = Y + st; gy < Y + H; gy += st) { x.moveTo(X, gy); x.lineTo(X + W, gy); } x.stroke(); }
+      x.restore();
+    }
+    if (d.type === 'clip') stClipDraw(x, (d.x - ox) * e, d.y * e, d.s * e, d.rot || 0);
+  });
+}
+// board (DOM) layers: the card sits between backdrop and photos, clips ride on top of the photos
+function stLayers(rects) {
+  let mid = $('#stMid'), over = $('#stOver');
+  if (!mid) { mid = mk('div'); mid.id = 'stMid'; board.insertBefore(mid, $('#guides')); over = mk('div'); over.id = 'stOver'; board.insertBefore(over, $('#guides')); }
+  mid.innerHTML = ''; over.innerHTML = '';
+  if (!stOn() || !S.free) return;
+  const clipSvg = s => `<svg viewBox="0 0 40 34" width="${s}" height="${s * 34 / 40}"><path d="${CLIP_BODY}" fill="#1C1C1C"/><path d="${CLIP_LOOP}" fill="none" stroke="#CFCFCF" stroke-width="3" stroke-linecap="round"/></svg>`;
+  const clipEl = (cx, cy, s, rot, parent) => { const c = mk('i', 'sclip', clipSvg(s)); c.style.left = cx - s / 2 + 'px'; c.style.top = cy - s * 26 / 40 + 'px'; if (rot) c.style.rotate = rot + 'deg'; c.style.transformOrigin = '50% 76%'; parent.appendChild(c); };
+  S.free.deco.forEach(d => {
+    if (d.type === 'card') { const c = mk('i', 'scard'); c.style.cssText = `left:${d.x * K}px;top:${d.y * K}px;width:${d.w * K}px;height:${d.h * K}px;background-color:${d.color};${d.rot ? 'rotate:' + d.rot + 'deg;' : ''}${d.grid ? `background-image:linear-gradient(rgba(70,90,140,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(70,90,140,.22) 1px,transparent 1px);background-size:${d.grid * K}px ${d.grid * K}px;` : ''}`; mid.appendChild(c); }
+    if (d.type === 'clip') clipEl(d.x * K, d.y * K, d.s * K, d.rot, mid);
+  });
+  S.items.forEach((it, i) => { const r = rects[i]; if (!r || !r.fx || !r.fx.clip) return;
+    const box = mk('i', 'sclipbox'); box.style.cssText = `left:${r.x * K}px;top:${r.y * K}px;width:${r.w * K}px;height:${r.h * K}px;${r.fx.rot && it.kind !== 'vid' ? 'rotate:' + r.fx.rot + 'deg;' : ''}`;
+    const k = Math.min(r.w, r.h); clipEl(r.w * K / 2, -r.fx.ring * k * K, Math.max(18, k * 0.2) * K, 0, box); over.appendChild(box); });
+}
+Object.assign(SST, { crecap: { bg: '#3A3A3A', c: 1 }, cgrec: { bg: '#3E6FA8', c: 1 }, cjour: { bg: '#FAFAF7', c: 1 } });
+CSTYLES.push(['crecap', 'Recap'], ['cgrec', 'Grid recap'], ['cjour', 'Journal']);
+var MONTH_UP = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
+Object.assign(STPLACE, {
+  crecap(L, X, W, H, R, F) {
+    const k = Math.min(W, H); stBgRect(F, L[0], 0, 0, W, H);
+    const cw = W * 0.66, ch = H * 0.52, cx = (W - cw) / 2, cy = H * 0.22;
+    F.deco.push({ type: 'card', x: cx, y: cy, w: cw, h: ch, color: '#F1ECE3', grid: k * 0.07, rot: -1 }, { type: 'clip', x: W / 2, y: cy + 4, s: k * 0.16 });
+    F.texts.push({ text: MONTH_UP[new Date().getMonth()], x: W / 2, y: cy + ch * 0.17, font: 'poster', color: '#4A2414', size: k / 1000 * 10 },
+      { text: 'RECAP', x: W / 2, y: cy + ch * 0.32, font: 'poster', color: '#4A2414', size: k / 1000 * 4.2 });
+    const fr = L.slice(1); const cells = stGrid(Math.max(1, fr.length), cx - W * 0.04, cy + ch * 0.4, cw + W * 0.08, ch * 0.75, 0.9);
+    fr.forEach((i, j) => { const c = cells[j]; const f = stFit(F.ar(i), c.w * 0.86, c.h * 0.86);
+      F.rects[i] = { x: c.x + R() * (c.w - f.w), y: c.y + R() * (c.h - f.h), w: f.w, h: f.h, fx: stFx({ ring: 0.045, rb: 0.16, sh: 1, rot: stTilt(R, 2, 8) }) }; });
+  },
+  cgrec(L, X, W, H, R, F) {
+    const k = Math.min(W, H); stBgRect(F, L[0], 0, 0, W, H);
+    const fr = L.slice(1, 10), n = fr.length; if (!n) return;
+    const cols = n <= 4 ? 2 : 3, rows = Math.ceil(n / cols), g = k * 0.008, gw = W * 0.72, cw = (gw - (cols - 1) * g) / cols, chh = cw * 1.12, top = H * 0.3, x0 = (W - gw) / 2;
+    fr.forEach((i, j) => { const r = Math.floor(j / cols), c = j % cols; F.rects[i] = { x: x0 + c * (cw + g), y: top + r * (chh + g), w: cw, h: chh, fx: stFx({}) }; });
+    const d = new Date();
+    F.texts.push({ text: 'Today Recap', x: x0 + gw * 0.22, y: top - k * 0.05, font: 'script', color: '#FFFFFF', size: k / 1000 * 4.6, rot: 352 },
+      { text: String(d.getDate()) + '\n' + MONTH_UP[d.getMonth()].slice(0, 3), x: x0 + gw - k * 0.06, y: top - k * 0.08, font: 'round', color: '#FFFFFF', size: k / 1000 * 3.2, style: 'border' },
+      { text: 'Little moments  \u00B7  Shot on my phone  \u00B7  Me time', x: W / 2, y: H * 0.14, font: 'round', color: '#FFFFFF', size: k / 1000 * 2 },
+      { text: 'Coffee here  \u00B7  Lunch there  \u00B7  Sunset after', x: W / 2, y: top + rows * (chh + g) + k * 0.03, font: 'round', color: '#FFFFFF', size: k / 1000 * 2 });
+  },
+  cjour(L, X, W, H, R, F) {
+    const k = Math.min(W, H); const m = k * 0.07; const cells = stGrid(L.length, m, m * 1.3, W - 2 * m, H - 2.3 * m, 1);
+    const notes = ['best day ever', 'w/ the gang', 'hot tea is necessary', 'how cool', 'safety first', 'need sunglasses', 'a day in my life', 'see you again'];
+    L.forEach((i, j) => { const c = cells[j]; const f = stFit(F.ar(i), c.w * 0.8, c.h * 0.72);
+      const r = { x: c.x + (c.w - f.w) * (0.2 + R() * 0.6), y: c.y + c.h * 0.08, w: f.w, h: f.h, fx: stFx({ ring: 0.04, rb: 0.16, sh: 1, rot: stTilt(R, 0.5, 3), clip: true }) }; F.rects[i] = r;
+      F.texts.push({ text: notes[j % notes.length], x: r.x + r.w / 2, y: r.y + r.h + Math.min(r.w, r.h) * 0.09, font: 'hand', color: '#1A1A1A', size: clamp(c.w / 1000 * 4.2, 1.8, 3.4) }); });
+    ['\u2606', '\u263A', '\u2665', '\u2729'].forEach((d, j) => F.texts.push({ text: d, x: W * (0.08 + 0.84 * R()), y: H * (0.04 + 0.92 * R()), font: 'hand', color: '#1A1A1A', size: k / 1000 * (4 + R() * 3) }));
+  }
+});
+['crecap', 'cgrec', 'cjour'].forEach(k => STPLACE[k].whole = true);
+
+/* ---------- slides edit: one slide at a time (Hale 2026-12-29) ---------- */
+function pagerOn() { return onEdit && S.mode === 'slides' && S.pager !== false && S.items.length > 0; }
+(function () {
+  const go = d => { S.page = clamp((S.page || 0) + d, 0, S.slides - 1); buzz(); fitBoard(); if (sheetName === 'styles') buildSheet(); };
+  const p = document.getElementById('pgPrev'); if (!p) return;
+  p.onclick = () => go(-1); document.getElementById('pgNext').onclick = () => go(1);
+  document.getElementById('pgAll').onclick = () => { S.pager = S.pager === false; buzz(); drawBoard(); if (sheetName === 'styles') buildSheet(); };
+  // swipe left/right on the space around the slide to turn pages
+  let sx = null; const st = document.getElementById('stage');
+  st.addEventListener('pointerdown', e => { sx = !board.contains(e.target) && pagerOn() ? { x: e.clientX, y: e.clientY } : null; });
+  st.addEventListener('pointerup', e => { if (!sx) return; const dx = e.clientX - sx.x, dy = e.clientY - sx.y; sx = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); });
+})();
 
 'use strict';
 /* SCRLAJ by Hale Irwin. One file app: web, iPhone (Add to Home Screen) and the Android WebView host.
@@ -1053,8 +1377,12 @@ function fitBoard() {
   const empty = !S.items.length; board.style.display = empty && !onEdit ? 'none' : ''; $('#placeholder').style.display = empty ? '' : 'none';
   const { W, H } = canvasSize(); const pad = onEdit ? 12 : 16;
   const fitPrev = !onEdit && !isLand();
-  const hw = Math.max(40, host.clientWidth - pad), hh = fitPrev ? Math.max(40, window.innerHeight * 0.4 - pad) : Math.max(40, host.clientHeight - pad - (onEdit && tipOn() ? 26 : 0));
-  const fitK = Math.min(hw / W, hh / H);
+  const pg = pagerOn(); document.body.classList.toggle('pg', onEdit && S.mode === 'slides' && !!S.items.length);
+  if (pg) S.page = clamp(S.page || 0, 0, S.slides - 1);
+  const top = onEdit && S.mode === 'slides' ? 46 : 0, bot = top && tipOn() ? 38 : 0;
+  if (onEdit) { host.style.paddingTop = top ? top + 'px' : ''; host.style.paddingBottom = bot ? bot + 'px' : ''; }
+  const hw = Math.max(40, host.clientWidth - pad), hh = top ? Math.max(40, host.clientHeight - pad - top - bot) : fitPrev ? Math.max(40, window.innerHeight * 0.4 - pad) : Math.max(40, host.clientHeight - pad - (onEdit && tipOn() ? 26 : 0));
+  const fitK = pg ? Math.min(hw / LOGICAL, hh / H) : Math.min(hw / W, hh / H);
   // while the keyboard is up, keep the preview the size it had before it opened
   // while the keyboard is up the preview settles once to fit above the text panel, then holds that size
   // while typing (it may only shrink, so it is never covered)
@@ -1063,6 +1391,8 @@ function fitBoard() {
     K = fitBoard.kbK = Math.min(fitBoard.kbK, fitK);
   } else { fitBoard.kbK = 0; K = fitK; }
   board.style.width = Math.round(W * K) + 'px'; board.style.height = Math.round(H * K) + 'px';
+  board.style.left = pg ? Math.round((W / 2 - (S.page + 0.5) * LOGICAL) * K) + 'px' : '';
+  if (onEdit && S.mode === 'slides') { $('#pgNum').textContent = pg ? (S.page + 1) + ' / ' + S.slides : S.slides + ' slides'; $('#pgPrev').disabled = !pg || S.page <= 0; $('#pgNext').disabled = !pg || S.page >= S.slides - 1; $('#pgAll').textContent = pg ? 'See all' : 'One by one'; }
   // portrait pick page: the preview box hugs the collage instead of a fixed 40% block
   const pv = $('#preview'); pv.style.height = fitPrev && !empty ? Math.round(H * K + pad) + 'px' : '';
   applyView();
@@ -1084,7 +1414,7 @@ function drawDeco(rects, W) { // border style layer under the tiles
 function drawBoard() {
   fitBoard();
   const { rects, W } = layoutRects(); drawBoard.last = rects;
-  board.style.background = S.bg; board.classList.toggle('empty', !S.items.length); board.classList.toggle('pol', polOn());
+  board.style.background = S.bg; if (S.bgImg) { board.style.backgroundImage = 'url("' + S.bgImg.url + '")'; board.style.backgroundSize = 'cover'; board.style.backgroundPosition = 'center'; } board.classList.toggle('empty', !S.items.length); board.classList.toggle('pol', polOn());
   const keep = new Set();
   const prev = drawBoard.anim ? new Map(S.items.filter(it => it.tile.parentNode === board).map(it => [it.tile, [it.tile.offsetLeft, it.tile.offsetTop, it.tile.offsetWidth, it.tile.offsetHeight]])) : null;
   S.items.forEach((it, i) => {
@@ -1101,8 +1431,8 @@ function drawBoard() {
     set(it.media); set(it.pv);
   });
   Array.from(board.querySelectorAll('.tile')).forEach(t => { if (!keep.has(t)) t.remove(); });
-  if (stOn()) { const ts = S.items.filter(it => it.kind !== 'vid' && it.tile.parentNode === board).map(it => it.tile); const now = Array.from(board.querySelectorAll('.tile')).filter(t => ts.includes(t)); if (now.some((t, k) => t !== ts[k])) ts.forEach(t => board.insertBefore(t, $('#guides'))); } // later photos sit on top
-  drawDeco(rects, W);
+  if (stOn()) { const ts = polOrder(S.items.map((it, i) => [it, rects[i]])).map(p => p[0]).filter(it => it.tile.parentNode === board).map(it => it.tile); const now = Array.from(board.querySelectorAll('.tile')).filter(t => ts.includes(t)); if (now.some((t, k) => t !== ts[k])) ts.forEach(t => board.insertBefore(t, $('#guides'))); } // later photos sit on top
+  drawDeco(rects, W); stLayers(rects);
   const tip = $('#tip'); if (tip) tip.innerHTML = stOn() ? 'Tap a photo, then drag to move it<br>Pull its corner dot to resize · pinch to zoom' : 'Use Swap to switch two photos · drag a line to resize<br>Drag to move inside a tile · pinch to zoom';
   // slide guides
   const g = $('#guides'); g.innerHTML = '';
@@ -1390,7 +1720,7 @@ const MODE_TEXTS = {}; // text sticker keeps its own texts, apart from collage/s
 function setMode(m) {
   const wasSticker = S.mode === 'sticker', toSticker = m === 'sticker';
   if (wasSticker !== toSticker) { MODE_TEXTS[wasSticker ? 's' : 'p'] = S.texts; S.texts = MODE_TEXTS[toSticker ? 's' : 'p'] || []; S.sel = -1; if (!S.texts.length) TDEF.color = toSticker ? '#000000' : '#FFFFFF'; }
-  if (m !== 'slides') stOff();
+  if (m !== S.mode) stOff();
   S.mode = m; document.body.classList.toggle('m-collage', m === 'collage'); document.body.classList.toggle('m-slides', m === 'slides'); document.body.classList.toggle('m-sticker', toSticker);
   if (toSticker) { S.view = { z: 1, x: 0, y: 0 }; return; }
   $('#modeBtn').textContent = (m === 'slides' ? 'Slides' : 'Collage') + ' ▾';
@@ -1621,7 +1951,7 @@ function goEdit() {
   onEdit = true; $('#pick').classList.add('behind'); $('#edit').classList.remove('away');
   $('#swipeBtn').classList.toggle('hide', S.mode !== 'slides');
   $('#editTitle').textContent = S.mode === 'slides' ? 'Slides' : S.mode === 'sticker' ? 'Sticker' : 'Collage';
-  S.view = { z: 1, x: 0, y: 0 }; drawBoard(); setTimeout(drawBoard, 320);
+  S.view = { z: 1, x: 0, y: 0 }; S.page = 0; drawBoard(); setTimeout(drawBoard, 320);
   const seen = +(localStorage.getItem('sjTips') || 0); localStorage.setItem('sjTips', seen + 1);
   const tip = $('#tip'); tip.classList.toggle('gone', seen >= 3); tip.style.opacity = '';
   clearTimeout(goEdit.tt); goEdit.tt = setTimeout(() => { tip.style.opacity = 0; setTimeout(() => { tip.classList.add('gone'); drawBoard(); }, 450); }, 6000);
@@ -1752,8 +2082,13 @@ const SHEETS = {
   },
   bg(B) {
     const r = mk('div', 'dots');
-    BGS.forEach(c => { const d = mk('button', 'dot' + (S.bg === c ? ' on' : '')); d.style.background = c; d.onclick = () => { S.bg = c; drawBoard(); buildSheet(); }; r.appendChild(d); });
+    BGS.forEach(c => { const d = mk('button', 'dot' + (S.bg === c && !S.bgImg ? ' on' : '')); d.style.background = c; d.onclick = () => { S.bg = c; setBgImg(null); buildSheet(); }; r.appendChild(d); });
     B.appendChild(r);
+    // your own picture as the background (Hale 2026-12-29), collage and slides
+    const q = mk('div', 'qline'); const a = mk('button', 'pill soft' + (S.bgImg ? ' on' : ''), S.bgImg ? 'Change picture' : 'Use a picture');
+    a.onclick = () => $('#bgPick').click(); q.appendChild(a);
+    if (S.bgImg) { const x = mk('button', 'pill soft', 'Remove picture'); x.onclick = () => { setBgImg(null); buzz(); buildSheet(); }; q.appendChild(x); }
+    B.appendChild(q);
     if (!S.gap) { const n = mk('div', 'hint2'); n.textContent = 'Add some spacing in Borders to see the background between photos.'; B.appendChild(n); }
   },
   swap(B) {
@@ -1786,11 +2121,28 @@ const SHEETS = {
   },
   text(B) { buildTextSheet(B); },
   styles(B) { // slide styles (Hale 2026-12-28)
-    const g = mk('div', 'sgrid');
-    SSTYLES.forEach(([k, n]) => { const b = mk('button', 'sopt' + ((S.sstyle || 'none') === k ? ' on' : '')); b.appendChild(stIcon(k)); const l = mk('span'); l.textContent = n; b.appendChild(l);
-      b.onclick = () => { if ((S.sstyle || 'none') === k) return; stApply(k); buzz(); buildSheet(); }; g.appendChild(b); });
-    B.appendChild(g);
-    const n = mk('div', 'hint2'); n.textContent = SST[S.sstyle] ? 'Drag a photo to move it. Pull its corner dot to resize. Pinch to zoom inside. Shuffle for a new arrangement.' : 'Pick a style. Its words are normal texts you can change.'; B.appendChild(n);
+    // slides: a style for every slide, or just for one (Hale 2026-12-29)
+    let tgt = 'all';
+    if (S.mode === 'slides') {
+      if (S.stTarget !== 'all' && typeof S.stTarget === 'number' && (S.stTarget >= S.slides || isVideoSlide(S.stTarget))) S.stTarget = 'all';
+      tgt = S.stTarget == null ? 'all' : S.stTarget;
+      const row = mk('div', 'stgt'); const chip = (label, v, dis) => { const b = mk('button', 'pill soft' + (tgt === v ? ' on' : '')); b.textContent = label; b.disabled = !!dis;
+        b.onclick = () => { S.stTarget = v; if (typeof v === 'number' && pagerOn()) { S.page = v; fitBoard(); } buzz(); buildSheet(); }; row.appendChild(b); };
+      chip('All slides', 'all');
+      for (let k = 0; k < S.slides; k++) chip('Slide ' + (k + 1), k, isVideoSlide(k));
+      B.appendChild(row);
+    }
+    const cur = tgt === 'all' ? (stOn() || SST[S.sstyle] ? S.sstyle : 'none') : stSlideSt(tgt);
+    const group = (title, list, icon) => {
+      if (title) { const h = mk('div', 'shd'); h.textContent = title; B.appendChild(h); }
+      const g = mk('div', 'sgrid');
+      list.forEach(([k, n]) => { const b = mk('button', 'sopt' + (cur === k ? ' on' : '')); b.appendChild(k === 'none' ? stIcon('none') : icon(k)); const l = mk('span'); l.textContent = n; b.appendChild(l);
+        b.onclick = () => { if (cur === k) return; stApply(k, tgt); buzz(); buildSheet(); }; g.appendChild(b); });
+      B.appendChild(g);
+    };
+    if (S.mode === 'collage') group('', CSTYLES, stFxIcon);
+    else { group('Layouts', SSTYLES, stIcon); group('Window', WSTYLES, stFxIcon); group('Collage looks', CSTYLES.filter(c => c[0] !== 'none'), stFxIcon); }
+    const n = mk('div', 'hint2'); n.textContent = stOn() ? 'Drag a photo to move it. Pull its corner dot to resize. Pinch to zoom inside. Shuffle for a new arrangement.' : 'Pick a style. Its words are normal texts you can change.'; B.appendChild(n);
   },
   move(B) { // Hale 2026-12-09: sliders to place the chosen text exactly
     if (S.sel < 0 && S.texts.length) { S.sel = S.texts.length - 1; drawTexts(); }
@@ -1862,6 +2214,7 @@ const TDEF = { font: 'classic', color: '#FFFFFF', style: 'plain', size: 8, boxAu
 function curText() { return S.sel >= 0 ? S.texts[S.sel] : null; }
 function slideInView() {
   if (S.mode !== 'slides') return -1;
+  if (pagerOn()) return clamp(S.page || 0, 0, S.slides - 1);
   if (S.view.z <= 1.01) return 0;
   const r = $('#stage').getBoundingClientRect(); const p = toLogical(r.left + r.width / 2, r.top + r.height / 2);
   return clamp(Math.floor(p.x / LOGICAL), 0, S.slides - 1);
@@ -2021,7 +2374,12 @@ function polOf(it, r) {
   if (it.kind !== 'vid') { const R = rng(it.uid * 7919 + S.seed * 104729 + 17); R(); ang = (R() < 0.5 ? -1 : 1) * (1.2 + R() * 3.3); }
   return { m, b, ang };
 }
-function polOrder(list) { return polOn() ? list.filter(p => p[0].kind === 'vid').concat(list.filter(p => p[0].kind !== 'vid')) : list; }
+function polOrder(list) {
+  if (stOn()) { const bg = p => !!(p[1] && p[1].fx && p[1].fx.bg); return list.filter(bg).concat(list.filter(p => !bg(p) && p[0].kind === 'vid'), list.filter(p => !bg(p) && p[0].kind !== 'vid')); }
+  return polOn() ? list.filter(p => p[0].kind === 'vid').concat(list.filter(p => p[0].kind !== 'vid')) : list;
+}
+function layerOn() { return polOn() || (stOn() && S.items.some(it => it.kind === 'vid')); } // photos ride on the top layer over videos
+function onTop(it, r) { return it.kind !== 'vid' && !(r && r.fx && r.fx.bg); }
 function borderInk() { const bg = rgbOf(S.bg); return contrast(bg, [14, 14, 14]) >= contrast(bg, [255, 255, 255]) ? '#0E0E0E' : '#FFFFFF'; }
 function drawBorders(x, rects, e, ox, vw) {
   const st = S.bstyle || 'solid', g = S.gap; if (st === 'solid' || st === 'polaroid' || !g) return;
@@ -2158,7 +2516,18 @@ function drawTile(x, it, src, r, e, ox, bare) {
     x.save(); x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 1.6 * m; x.shadowOffsetY = 0.35 * m;
     x.fillStyle = '#FFFFFF'; pathRound(x, X - m, Y - m, W + 2 * m, H + m + b, Math.min(rad, 3 * e)); x.fill(); x.restore();
   }
-  const sty = stOn() && !bare && it.kind !== 'vid' ? S.sstyle : '';
+  const fx = stOn() && r.fx ? r.fx : null;
+  if (fx) {
+    if (fx.rot && it.kind !== 'vid' && !bare) { const cx = X + W / 2, cy = Y + H / 2; x.translate(cx, cy); x.rotate(fx.rot * Math.PI / 180); x.translate(-cx, -cy); }
+    if (!bare) stFxRing(x, it, r, e, X, Y, W, H);
+    if (src) { pathRound(x, X, Y, W, H, fx.rad ? fx.rad * Math.min(W, H) : rad); x.clip();
+      try { stFxImage(x, it.kind === 'vid' ? '' : fx.filt, src, (c.x - ox) * e, c.y * e, c.w * e, c.h * e, X, Y, W, H); } catch (er) { hlog('drawImage ' + er); } }
+    x.restore();
+    if (fx.clip && !bare) { const k = Math.min(r.w, r.h); x.save(); if (fx.rot && it.kind !== 'vid') { const cx = X + W / 2, cy = Y + H / 2; x.translate(cx, cy); x.rotate(fx.rot * Math.PI / 180); x.translate(-cx, -cy); }
+      stClipDraw(x, X + W / 2, Y - fx.ring * k * e, Math.max(18, k * 0.2) * e, 0); x.restore(); }
+    return;
+  }
+  const sty = stOn() && !bare && it.kind !== 'vid' ? stStyleOf(it) : '';
   if (sty) stUnder(x, sty, X, Y, W, H, e, r);
   if (src) { if (!stClip(x, sty, X, Y, W, H)) { pathRound(x, X, Y, W, H, rad); x.clip(); }
     try { stImage(x, sty, src, (c.x - ox) * e, c.y * e, c.w * e, c.h * e, X, Y, W, H); } catch (er) { hlog('drawImage ' + er); } }
@@ -2168,37 +2537,42 @@ function drawTile(x, it, src, r, e, ox, bare) {
 // sync draw with whatever is on screen (preview, sampling)
 function drawScene(x, o) {
   const { rects, W, H } = layoutRects(); const e = o.e, ox = o.ox || 0; const vw = x.canvas.width / e;
-  x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
-  polOrder(S.items.map((it, i) => [it, rects[i]])).forEach(([it, r]) => { if (!r || r.x + r.w < ox || r.x > ox + vw) return; const s = o.src(it); if (s) drawTile(x, it, s, r, e, ox); });
+  x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBgImg(x, e, ox, W, H); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
+  let mid = false; const isBg = r => !!(r && r.fx && r.fx.bg);
+  polOrder(S.items.map((it, i) => [it, rects[i]])).forEach(([it, r]) => { if (!mid && !isBg(r)) { mid = true; stDecoMid(x, e, ox); } if (!r || r.x + r.w < ox || r.x > ox + vw) return; const s = o.src(it); if (s) drawTile(x, it, s, r, e, ox); });
+  if (!mid) stDecoMid(x, e, ox);
   if (!o.noText) S.texts.forEach(t => drawText(x, t, e, ox, W, H));
 }
 // async, full quality: loads each picture at the size it needs, one at a time
 async function renderOut(x, o) {
   const { rects, W, H } = layoutRects(); const e = o.e, ox = o.ox || 0; const vw = x.canvas.width / e;
   // o.split (video saves): photos go on the top layer with the texts, so polaroid photos sit over the videos
-  const pol = polOn(), m0 = pol ? Math.max(...rects.filter(Boolean).map(r => Math.min(r.w, r.h) * 0.25), 0) : 0;
+  const pol = layerOn(), m0 = (pol || stOn()) ? Math.max(...rects.filter(Boolean).map(r => Math.min(r.w, r.h) * 0.3), 0) : 0;
   const inView = r => r && r.x + r.w > ox - m0 && r.x < ox + vw + m0;
   const topPhotos = pol && o.split;
   if (!o.onlyText) {
-    x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
-    const all = polOrder(S.items.map((it, i) => [it, rects[i]])).filter(([it, r]) => inView(r) && !(topPhotos && it.kind !== 'vid'));
-    if (pol && o.skip) all.forEach(([it, r]) => { if (o.skip(it)) drawTile(x, it, null, r, e, ox); }); // frame under a moving video
-    const list = all.filter(([it]) => !(o.skip && o.skip(it)));
+    x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBgImg(x, e, ox, W, H); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
+    const all = polOrder(S.items.map((it, i) => [it, rects[i]])).filter(([it, r]) => inView(r) && !(topPhotos && onTop(it, r)));
+    // in order, so a backdrop goes down first and a moving video's frame sits on top of it
+    const list = all.filter(([it]) => !(o.skip && o.skip(it)) || pol);
+    let mid = false;
     for (let n = 0; n < list.length; n++) {
-      const [it, r] = list[n]; const c = coverRect(r, it.ar, it.crop); const need = Math.max(c.w, c.h) * e;
+      const [it, r] = list[n]; if (!mid && !(r && r.fx && r.fx.bg)) { mid = true; stDecoMid(x, e, ox); }
+      if (o.skip && o.skip(it)) { drawTile(x, it, null, r, e, ox); continue; } const c = coverRect(r, it.ar, it.crop); const need = Math.max(c.w, c.h) * e;
       let src = null; try { src = await hiSource(it, need); } catch (er) { hlog('source failed ' + er); src = previewSource(it); }
       if (src) drawTile(x, it, src, r, e, ox);
       if (src && src.tagName === 'IMG' && src !== it.media && src !== it.pv) src.src = '';
       if (o.prog) o.prog((n + 1) / list.length);
     }
+    if (!mid) stDecoMid(x, e, ox);
   }
   if (o.onlyText && topPhotos) {
-    const list = S.items.map((it, i) => [it, rects[i]]).filter(([it, r]) => it.kind !== 'vid' && inView(r));
+    const list = S.items.map((it, i) => [it, rects[i]]).filter(([it, r]) => onTop(it, r) && inView(r));
     for (const [it, r] of list) { let src = null; try { src = await hiSource(it, Math.max(r.w, r.h) * e * 1.5); } catch (er) { src = previewSource(it); } if (src) drawTile(x, it, src, r, e, ox); }
   }
   if (!o.noText) S.texts.forEach(t => drawText(x, t, e, ox, W, H));
 }
-function polTopNeeded() { return polOn() && S.items.some(it => it.kind !== 'vid'); }
+function polTopNeeded() { const { rects } = layoutRects(); return layerOn() && S.items.some((it, i) => onTop(it, rects[i])); }
 async function hiSource(it, need) {
   if (it.kind === 'img') {
     if (HOST && it.nid != null) return loadImage('sj/f/' + it.nid + '/' + Math.min(6000, Math.max(256, Math.ceil(need))));

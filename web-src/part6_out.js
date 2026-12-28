@@ -13,7 +13,12 @@ function polOf(it, r) {
   if (it.kind !== 'vid') { const R = rng(it.uid * 7919 + S.seed * 104729 + 17); R(); ang = (R() < 0.5 ? -1 : 1) * (1.2 + R() * 3.3); }
   return { m, b, ang };
 }
-function polOrder(list) { return polOn() ? list.filter(p => p[0].kind === 'vid').concat(list.filter(p => p[0].kind !== 'vid')) : list; }
+function polOrder(list) {
+  if (stOn()) { const bg = p => !!(p[1] && p[1].fx && p[1].fx.bg); return list.filter(bg).concat(list.filter(p => !bg(p) && p[0].kind === 'vid'), list.filter(p => !bg(p) && p[0].kind !== 'vid')); }
+  return polOn() ? list.filter(p => p[0].kind === 'vid').concat(list.filter(p => p[0].kind !== 'vid')) : list;
+}
+function layerOn() { return polOn() || (stOn() && S.items.some(it => it.kind === 'vid')); } // photos ride on the top layer over videos
+function onTop(it, r) { return it.kind !== 'vid' && !(r && r.fx && r.fx.bg); }
 function borderInk() { const bg = rgbOf(S.bg); return contrast(bg, [14, 14, 14]) >= contrast(bg, [255, 255, 255]) ? '#0E0E0E' : '#FFFFFF'; }
 function drawBorders(x, rects, e, ox, vw) {
   const st = S.bstyle || 'solid', g = S.gap; if (st === 'solid' || st === 'polaroid' || !g) return;
@@ -150,7 +155,18 @@ function drawTile(x, it, src, r, e, ox, bare) {
     x.save(); x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 1.6 * m; x.shadowOffsetY = 0.35 * m;
     x.fillStyle = '#FFFFFF'; pathRound(x, X - m, Y - m, W + 2 * m, H + m + b, Math.min(rad, 3 * e)); x.fill(); x.restore();
   }
-  const sty = stOn() && !bare && it.kind !== 'vid' ? S.sstyle : '';
+  const fx = stOn() && r.fx ? r.fx : null;
+  if (fx) {
+    if (fx.rot && it.kind !== 'vid' && !bare) { const cx = X + W / 2, cy = Y + H / 2; x.translate(cx, cy); x.rotate(fx.rot * Math.PI / 180); x.translate(-cx, -cy); }
+    if (!bare) stFxRing(x, it, r, e, X, Y, W, H);
+    if (src) { pathRound(x, X, Y, W, H, fx.rad ? fx.rad * Math.min(W, H) : rad); x.clip();
+      try { stFxImage(x, it.kind === 'vid' ? '' : fx.filt, src, (c.x - ox) * e, c.y * e, c.w * e, c.h * e, X, Y, W, H); } catch (er) { hlog('drawImage ' + er); } }
+    x.restore();
+    if (fx.clip && !bare) { const k = Math.min(r.w, r.h); x.save(); if (fx.rot && it.kind !== 'vid') { const cx = X + W / 2, cy = Y + H / 2; x.translate(cx, cy); x.rotate(fx.rot * Math.PI / 180); x.translate(-cx, -cy); }
+      stClipDraw(x, X + W / 2, Y - fx.ring * k * e, Math.max(18, k * 0.2) * e, 0); x.restore(); }
+    return;
+  }
+  const sty = stOn() && !bare && it.kind !== 'vid' ? stStyleOf(it) : '';
   if (sty) stUnder(x, sty, X, Y, W, H, e, r);
   if (src) { if (!stClip(x, sty, X, Y, W, H)) { pathRound(x, X, Y, W, H, rad); x.clip(); }
     try { stImage(x, sty, src, (c.x - ox) * e, c.y * e, c.w * e, c.h * e, X, Y, W, H); } catch (er) { hlog('drawImage ' + er); } }
@@ -160,37 +176,42 @@ function drawTile(x, it, src, r, e, ox, bare) {
 // sync draw with whatever is on screen (preview, sampling)
 function drawScene(x, o) {
   const { rects, W, H } = layoutRects(); const e = o.e, ox = o.ox || 0; const vw = x.canvas.width / e;
-  x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
-  polOrder(S.items.map((it, i) => [it, rects[i]])).forEach(([it, r]) => { if (!r || r.x + r.w < ox || r.x > ox + vw) return; const s = o.src(it); if (s) drawTile(x, it, s, r, e, ox); });
+  x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBgImg(x, e, ox, W, H); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
+  let mid = false; const isBg = r => !!(r && r.fx && r.fx.bg);
+  polOrder(S.items.map((it, i) => [it, rects[i]])).forEach(([it, r]) => { if (!mid && !isBg(r)) { mid = true; stDecoMid(x, e, ox); } if (!r || r.x + r.w < ox || r.x > ox + vw) return; const s = o.src(it); if (s) drawTile(x, it, s, r, e, ox); });
+  if (!mid) stDecoMid(x, e, ox);
   if (!o.noText) S.texts.forEach(t => drawText(x, t, e, ox, W, H));
 }
 // async, full quality: loads each picture at the size it needs, one at a time
 async function renderOut(x, o) {
   const { rects, W, H } = layoutRects(); const e = o.e, ox = o.ox || 0; const vw = x.canvas.width / e;
   // o.split (video saves): photos go on the top layer with the texts, so polaroid photos sit over the videos
-  const pol = polOn(), m0 = pol ? Math.max(...rects.filter(Boolean).map(r => Math.min(r.w, r.h) * 0.25), 0) : 0;
+  const pol = layerOn(), m0 = (pol || stOn()) ? Math.max(...rects.filter(Boolean).map(r => Math.min(r.w, r.h) * 0.3), 0) : 0;
   const inView = r => r && r.x + r.w > ox - m0 && r.x < ox + vw + m0;
   const topPhotos = pol && o.split;
   if (!o.onlyText) {
-    x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
-    const all = polOrder(S.items.map((it, i) => [it, rects[i]])).filter(([it, r]) => inView(r) && !(topPhotos && it.kind !== 'vid'));
-    if (pol && o.skip) all.forEach(([it, r]) => { if (o.skip(it)) drawTile(x, it, null, r, e, ox); }); // frame under a moving video
-    const list = all.filter(([it]) => !(o.skip && o.skip(it)));
+    x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBgImg(x, e, ox, W, H); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
+    const all = polOrder(S.items.map((it, i) => [it, rects[i]])).filter(([it, r]) => inView(r) && !(topPhotos && onTop(it, r)));
+    // in order, so a backdrop goes down first and a moving video's frame sits on top of it
+    const list = all.filter(([it]) => !(o.skip && o.skip(it)) || pol);
+    let mid = false;
     for (let n = 0; n < list.length; n++) {
-      const [it, r] = list[n]; const c = coverRect(r, it.ar, it.crop); const need = Math.max(c.w, c.h) * e;
+      const [it, r] = list[n]; if (!mid && !(r && r.fx && r.fx.bg)) { mid = true; stDecoMid(x, e, ox); }
+      if (o.skip && o.skip(it)) { drawTile(x, it, null, r, e, ox); continue; } const c = coverRect(r, it.ar, it.crop); const need = Math.max(c.w, c.h) * e;
       let src = null; try { src = await hiSource(it, need); } catch (er) { hlog('source failed ' + er); src = previewSource(it); }
       if (src) drawTile(x, it, src, r, e, ox);
       if (src && src.tagName === 'IMG' && src !== it.media && src !== it.pv) src.src = '';
       if (o.prog) o.prog((n + 1) / list.length);
     }
+    if (!mid) stDecoMid(x, e, ox);
   }
   if (o.onlyText && topPhotos) {
-    const list = S.items.map((it, i) => [it, rects[i]]).filter(([it, r]) => it.kind !== 'vid' && inView(r));
+    const list = S.items.map((it, i) => [it, rects[i]]).filter(([it, r]) => onTop(it, r) && inView(r));
     for (const [it, r] of list) { let src = null; try { src = await hiSource(it, Math.max(r.w, r.h) * e * 1.5); } catch (er) { src = previewSource(it); } if (src) drawTile(x, it, src, r, e, ox); }
   }
   if (!o.noText) S.texts.forEach(t => drawText(x, t, e, ox, W, H));
 }
-function polTopNeeded() { return polOn() && S.items.some(it => it.kind !== 'vid'); }
+function polTopNeeded() { const { rects } = layoutRects(); return layerOn() && S.items.some((it, i) => onTop(it, rects[i])); }
 async function hiSource(it, need) {
   if (it.kind === 'img') {
     if (HOST && it.nid != null) return loadImage('sj/f/' + it.nid + '/' + Math.min(6000, Math.max(256, Math.ceil(need))));

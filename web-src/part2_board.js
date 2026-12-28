@@ -88,8 +88,12 @@ function fitBoard() {
   const empty = !S.items.length; board.style.display = empty && !onEdit ? 'none' : ''; $('#placeholder').style.display = empty ? '' : 'none';
   const { W, H } = canvasSize(); const pad = onEdit ? 12 : 16;
   const fitPrev = !onEdit && !isLand();
-  const hw = Math.max(40, host.clientWidth - pad), hh = fitPrev ? Math.max(40, window.innerHeight * 0.4 - pad) : Math.max(40, host.clientHeight - pad - (onEdit && tipOn() ? 26 : 0));
-  const fitK = Math.min(hw / W, hh / H);
+  const pg = pagerOn(); document.body.classList.toggle('pg', onEdit && S.mode === 'slides' && !!S.items.length);
+  if (pg) S.page = clamp(S.page || 0, 0, S.slides - 1);
+  const top = onEdit && S.mode === 'slides' ? 46 : 0, bot = top && tipOn() ? 38 : 0;
+  if (onEdit) { host.style.paddingTop = top ? top + 'px' : ''; host.style.paddingBottom = bot ? bot + 'px' : ''; }
+  const hw = Math.max(40, host.clientWidth - pad), hh = top ? Math.max(40, host.clientHeight - pad - top - bot) : fitPrev ? Math.max(40, window.innerHeight * 0.4 - pad) : Math.max(40, host.clientHeight - pad - (onEdit && tipOn() ? 26 : 0));
+  const fitK = pg ? Math.min(hw / LOGICAL, hh / H) : Math.min(hw / W, hh / H);
   // while the keyboard is up, keep the preview the size it had before it opened
   // while the keyboard is up the preview settles once to fit above the text panel, then holds that size
   // while typing (it may only shrink, so it is never covered)
@@ -98,6 +102,8 @@ function fitBoard() {
     K = fitBoard.kbK = Math.min(fitBoard.kbK, fitK);
   } else { fitBoard.kbK = 0; K = fitK; }
   board.style.width = Math.round(W * K) + 'px'; board.style.height = Math.round(H * K) + 'px';
+  board.style.left = pg ? Math.round((W / 2 - (S.page + 0.5) * LOGICAL) * K) + 'px' : '';
+  if (onEdit && S.mode === 'slides') { $('#pgNum').textContent = pg ? (S.page + 1) + ' / ' + S.slides : S.slides + ' slides'; $('#pgPrev').disabled = !pg || S.page <= 0; $('#pgNext').disabled = !pg || S.page >= S.slides - 1; $('#pgAll').textContent = pg ? 'See all' : 'One by one'; }
   // portrait pick page: the preview box hugs the collage instead of a fixed 40% block
   const pv = $('#preview'); pv.style.height = fitPrev && !empty ? Math.round(H * K + pad) + 'px' : '';
   applyView();
@@ -119,7 +125,7 @@ function drawDeco(rects, W) { // border style layer under the tiles
 function drawBoard() {
   fitBoard();
   const { rects, W } = layoutRects(); drawBoard.last = rects;
-  board.style.background = S.bg; board.classList.toggle('empty', !S.items.length); board.classList.toggle('pol', polOn());
+  board.style.background = S.bg; if (S.bgImg) { board.style.backgroundImage = 'url("' + S.bgImg.url + '")'; board.style.backgroundSize = 'cover'; board.style.backgroundPosition = 'center'; } board.classList.toggle('empty', !S.items.length); board.classList.toggle('pol', polOn());
   const keep = new Set();
   const prev = drawBoard.anim ? new Map(S.items.filter(it => it.tile.parentNode === board).map(it => [it.tile, [it.tile.offsetLeft, it.tile.offsetTop, it.tile.offsetWidth, it.tile.offsetHeight]])) : null;
   S.items.forEach((it, i) => {
@@ -136,8 +142,8 @@ function drawBoard() {
     set(it.media); set(it.pv);
   });
   Array.from(board.querySelectorAll('.tile')).forEach(t => { if (!keep.has(t)) t.remove(); });
-  if (stOn()) { const ts = S.items.filter(it => it.kind !== 'vid' && it.tile.parentNode === board).map(it => it.tile); const now = Array.from(board.querySelectorAll('.tile')).filter(t => ts.includes(t)); if (now.some((t, k) => t !== ts[k])) ts.forEach(t => board.insertBefore(t, $('#guides'))); } // later photos sit on top
-  drawDeco(rects, W);
+  if (stOn()) { const ts = polOrder(S.items.map((it, i) => [it, rects[i]])).map(p => p[0]).filter(it => it.tile.parentNode === board).map(it => it.tile); const now = Array.from(board.querySelectorAll('.tile')).filter(t => ts.includes(t)); if (now.some((t, k) => t !== ts[k])) ts.forEach(t => board.insertBefore(t, $('#guides'))); } // later photos sit on top
+  drawDeco(rects, W); stLayers(rects);
   const tip = $('#tip'); if (tip) tip.innerHTML = stOn() ? 'Tap a photo, then drag to move it<br>Pull its corner dot to resize · pinch to zoom' : 'Use Swap to switch two photos · drag a line to resize<br>Drag to move inside a tile · pinch to zoom';
   // slide guides
   const g = $('#guides'); g.innerHTML = '';
