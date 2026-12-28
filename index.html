@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="sj-build" content="1798478980">
+<meta name="sj-build" content="1798479742">
 <meta name="sj-native" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="author" content="Hale Irwin">
@@ -607,7 +607,11 @@ function stLayout() {
   });
   S.free = F; return F;
 }
-function stNewText(o, id) { const { W, H } = canvasSize(); return Object.assign({}, TDEF, { style: 'plain', boxAuto: false, boxColor: '#000000', rot: 0, warp: null }, o, { x: clamp(o.x / W, 0, 1), y: clamp(o.y / H, 0, 1), sty: id }); }
+function stLight(c) { const m = /^#?([0-9a-f]{6})$/i.exec(c || ''); if (!m) return false; const v = parseInt(m[1], 16); return (0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255)) / 255 > 0.6; }
+function stNewText(o, id) { const { W, H } = canvasSize();
+  // starter text was white for a photo backdrop; on a light plain background it turns dark so it can be read
+  if (!S.bgImg && /^#fff(fff)?$/i.test(o.color || '') && stLight(S.bg)) o = Object.assign({}, o, { color: '#1A1A1A', style: 'plain' });
+  return Object.assign({}, TDEF, { style: 'plain', boxAuto: false, boxColor: '#000000', rot: 0, warp: null }, o, { x: clamp(o.x / W, 0, 1), y: clamp(o.y / H, 0, 1), sty: id }); }
 // target: 'all', or a slide number (slides only)
 function stApply(id, target) {
   const { W } = canvasSize(); const one = S.mode === 'slides' && typeof target === 'number';
@@ -616,7 +620,7 @@ function stApply(id, target) {
   if (one) {
     S.slideSt = S.slideSt || {}; S.texts = S.texts.filter(t => !(t.sty && inSlide(t, target)));
     if (id === (S.sstyle || 'none')) delete S.slideSt[target]; else S.slideSt[target] = id;
-  } else { S.texts = S.texts.filter(t => !t.sty); S.sstyle = id; S.slideSt = {}; S.bg = SST[id] ? SST[id].bg : '#FFFFFF'; }
+  } else { S.texts = S.texts.filter(t => !t.sty); S.sstyle = id; S.slideSt = {}; S.bg = '#FFFFFF'; } // Hale 2026-12-29: always plain white; a picture only if the user adds one
   if (SST[id]) S.bstyle = 'solid';
   if (stOn()) { const F = stLayout(); F.texts.forEach(o => { if (!one || Math.floor(o.x / LOGICAL) === target) S.texts.push(stNewText(o, id)); }); }
   drawBoard();
@@ -640,7 +644,7 @@ function stBack(x, rects, e, ox, vw, W, H) {
   S.free.regions.forEach(g => {
     if (g.X + g.W < ox || g.X > ox + vw) return;
     x.save(); x.beginPath(); x.rect((g.X - ox) * e, 0, g.W * e, H * e); x.clip();
-    if (g.own && !S.bgImg) { x.fillStyle = SST[g.st] ? SST[g.st].bg : '#FFFFFF'; x.fillRect((g.X - ox) * e, 0, g.W * e, H * e); }
+    if (g.own && !S.bgImg) { x.fillStyle = S.bg; x.fillRect((g.X - ox) * e, 0, g.W * e, H * e); }
     stBackOne(x, g.st, e, ox, vw, W, H); x.restore();
   });
   if (S.free.lab.length) {
@@ -768,7 +772,7 @@ function stTilt(R, a, b) { return (R() < 0.5 ? -1 : 1) * (a + R() * (b - a)); }
 function stBgRect(F, i, x, y, w, h, filt) { F.rects[i] = { x, y, w, h, fx: stFx({ bg: true, filt: filt || '' }) }; }
 function winPlace(v) {
   return function (L, X, Wr, H, R, F, first, span) {
-    const n = L.length, b = n <= 2 ? 1 : Math.max(1, Math.min(Math.ceil(span / 2), n - 1));
+    const n = L.length, b = 0; // Hale 2026-12-29: never a picked photo as the backdrop
     const bgs = L.slice(0, b), fr = L.slice(b);
     const sp = Math.max(1, Math.round(Wr / LOGICAL)); let s0 = 0; // each backdrop covers whole slides, so no edge lands mid-slide
     bgs.forEach((i, k) => { const c = Math.floor(sp / b) + (k < sp % b ? 1 : 0); stBgRect(F, i, X + s0 * Wr / sp, 0, c * Wr / sp, H, v.bgf); s0 += c; });
@@ -813,15 +817,15 @@ function cScatter(L, W, H, R, F, o) {
 }
 Object.assign(STPLACE, {
   cwin(L, X, W, H, R, F) {
-    stBgRect(F, L[0], 0, 0, W, H); cScatter(L.slice(1), W, H, R, F, { sc0: 0.62, sc1: 0.22, fx: () => ({ ring: 0.025, sh: 1 }) });
+    cScatter(L, W, H, R, F, { sc0: 0.62, sc1: 0.22, fx: () => ({ ring: 0.025, sh: 1 }) });
     F.texts.push({ text: 'one fine day', x: W * 0.3, y: H * 0.5, font: 'script', color: '#FFFFFF', size: Math.min(W, H) / 1000 * 6 });
   },
   cmem(L, X, W, H, R, F) {
-    stBgRect(F, L[0], 0, 0, W, H); cScatter(L.slice(1), W, H, R, F, { sc0: 0.7, sc1: 0.22, fx: R => ({ ring: 0.035, rb: 0.1, sh: 1, rot: stTilt(R, 2, 6) }) });
+    cScatter(L, W, H, R, F, { sc0: 0.7, sc1: 0.22, fx: R => ({ ring: 0.035, rb: 0.1, sh: 1, rot: stTilt(R, 2, 6) }) });
     F.texts.push({ text: 'Summer', x: W * 0.5, y: H * 0.06, font: 'hand', color: '#FFFFFF', size: Math.min(W, H) / 1000 * 6 });
   },
   cfilm(L, X, W, H, R, F) {
-    stBgRect(F, L[0], 0, 0, W, H); const fr = L.slice(1); if (!fr.length) return;
+    const fr = L; if (!fr.length) return;
     const cols = Math.ceil(fr.length / 4), rows = Math.ceil(fr.length / cols); const sw = Math.min(W * 0.44, W * 0.84 / cols);
     const k = Math.min(sw, H) * 0.05, top = H * 0.06, hh = (H * 0.88 - (rows - 1) * 2 * k) / rows;
     fr.forEach((i, j) => { const c = Math.floor(j / rows), r = j % rows; const x0 = (W - cols * sw - (cols - 1) * W * 0.05) / 2 + c * (sw + W * 0.05);
@@ -835,7 +839,7 @@ Object.assign(STPLACE, {
     F.texts.push({ text: 'Life is a collection of memories', x: W / 2, y: top * 0.55, font: 'round', color: '#FFFFFF', size: Math.min(4, W / 1000 * 3.4) });
   },
   cgrid(L, X, W, H, R, F) {
-    stBgRect(F, L[0], 0, 0, W, H, 'blurdim'); const fr = L.slice(1); if (!fr.length) return;
+    const fr = L; if (!fr.length) return;
     const cols = fr.length < 3 ? 1 : 2, rows = Math.ceil(fr.length / cols), mx = W * 0.14, my = H * 0.07, g = Math.min(W, H) * 0.035;
     const cw = (W - 2 * mx - (cols - 1) * g) / cols, ch = (H * 0.86 - my - (rows - 1) * g) / rows;
     const lastN = fr.length - (rows - 1) * cols;
@@ -849,7 +853,7 @@ Object.assign(STPLACE, {
     F.texts.push({ text: 'SOMEWHERE NEW', x: W - side / 2 - m * 0.4, y: H * 0.2, font: 'poster', color: '#111111', size: Math.min(W, H) / 1000 * 3, rot: 90 });
   },
   coffset(L, X, W, H, R, F) {
-    stBgRect(F, L[0], 0, 0, W, H); const fr = L.slice(1), n = fr.length; if (!n) return;
+    const fr = L, n = fr.length; if (!n) return;
     const s = Math.min(W, H) * (n <= 2 ? 0.52 : n <= 4 ? 0.42 : 0.34);
     fr.forEach((i, j) => { const t = n === 1 ? 0.5 : j / (n - 1); const f = stFit(F.ar(i), s, s * 1.2);
       F.rects[i] = { x: W * 0.08 + t * (W * 0.84 - f.w), y: H * 0.1 + t * (H * 0.8 - f.h), w: f.w, h: f.h, fx: stFx({ sh: 1 }) }; });
@@ -971,19 +975,19 @@ CSTYLES.push(['crecap', 'Recap'], ['cgrec', 'Grid recap'], ['cjour', 'Journal'])
 var MONTH_UP = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
 Object.assign(STPLACE, {
   crecap(L, X, W, H, R, F) {
-    const k = Math.min(W, H); stBgRect(F, L[0], 0, 0, W, H);
+    const k = Math.min(W, H); 
     const cw = W * 0.66, ch = H * 0.52, cx = (W - cw) / 2, cy = H * 0.22;
     F.deco.push({ type: 'card', x: cx, y: cy, w: cw, h: ch, color: '#F1ECE3', grid: k * 0.07, rot: -1 }, { type: 'clip', x: W / 2, y: cy + 4, s: k * 0.16 });
     F.texts.push({ text: MONTH_UP[new Date().getMonth()], x: W / 2, y: cy + ch * 0.17, font: 'poster', color: '#4A2414', size: k / 1000 * 10 },
       { text: 'RECAP', x: W / 2, y: cy + ch * 0.32, font: 'poster', color: '#4A2414', size: k / 1000 * 4.2 });
-    const fr = L.slice(1); const cells = stGrid(Math.max(1, fr.length), cx - W * 0.04, cy + ch * 0.4, cw + W * 0.08, ch * 0.75, 0.9);
+    const fr = L; const cells = stGrid(Math.max(1, fr.length), cx - W * 0.04, cy + ch * 0.4, cw + W * 0.08, ch * 0.75, 0.9);
     fr.forEach((i, j) => { const c = cells[j]; const f = stFit(F.ar(i), c.w * 0.86, c.h * 0.86);
       F.rects[i] = { x: c.x + R() * (c.w - f.w), y: c.y + R() * (c.h - f.h), w: f.w, h: f.h, fx: stFx({ ring: 0.045, rb: 0.16, sh: 1, rot: stTilt(R, 2, 8) }) }; });
   },
   cgrec(L, X, W, H, R, F) {
-    const k = Math.min(W, H); stBgRect(F, L[0], 0, 0, W, H);
-    const fr = L.slice(1, 10), n = fr.length; if (!n) return;
-    const cols = n <= 4 ? 2 : 3, rows = Math.ceil(n / cols), g = k * 0.008, gw = W * 0.72, cw = (gw - (cols - 1) * g) / cols, chh = cw * 1.12, top = H * 0.3, x0 = (W - gw) / 2;
+    const k = Math.min(W, H); 
+    const fr = L, n = fr.length; if (!n) return;
+    const cols = n <= 4 ? 2 : n <= 9 ? 3 : n <= 16 ? 4 : 5, rows = Math.ceil(n / cols), g = k * 0.008, gw = W * 0.72, cw = (gw - (cols - 1) * g) / cols, chh = cw * 1.12, top = H * 0.3, x0 = (W - gw) / 2;
     fr.forEach((i, j) => { const r = Math.floor(j / cols), c = j % cols; F.rects[i] = { x: x0 + c * (cw + g), y: top + r * (chh + g), w: cw, h: chh, fx: stFx({}) }; });
     const d = new Date();
     F.texts.push({ text: 'Today Recap', x: x0 + gw * 0.22, y: top - k * 0.05, font: 'script', color: '#FFFFFF', size: k / 1000 * 4.6, rot: 352 },
