@@ -108,13 +108,13 @@ function applyView() {
   $('#unzoom').classList.toggle('show', v.z > 1.01);
 }
 function drawDeco(rects, W) { // border style layer under the tiles
-  const c = $('#deco'); const on = S.items.length && S.gap && !['solid', 'polaroid'].includes(S.bstyle || 'solid');
+  const c = $('#deco'); const on = S.items.length && (stOn() || (S.gap && !['solid', 'polaroid'].includes(S.bstyle || 'solid')));
   c.style.display = on ? 'block' : 'none'; if (!on) return;
   const { H } = canvasSize(); const d = Math.min(window.devicePixelRatio || 1, 2);
   let e = K * d; const cw = W * e, ch = H * e; const lim = 16000 / Math.max(cw, ch); if (lim < 1) e *= lim;
   c.width = Math.round(W * e); c.height = Math.round(H * e); c.style.width = W * K + 'px'; c.style.height = H * K + 'px';
   const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height);
-  try { drawBorders(x, rects, e, 0, W); } catch (er) { hlog('deco ' + er); }
+  try { drawBorders(x, rects, e, 0, W); stBack(x, rects, e, 0, W, W, H); } catch (er) { hlog('deco ' + er); }
 }
 function drawBoard() {
   fitBoard();
@@ -130,12 +130,15 @@ function drawBoard() {
     t.classList.toggle('tiny', r.w * K < 70 || r.h * K < 70);
     if (polOn()) { const p = polOf(it, r); t.style.setProperty('--pm', p.m * K + 'px'); t.style.setProperty('--pb', (p.b - p.m) * K + 'px'); t.style.rotate = p.ang ? p.ang + 'deg' : ''; t.style.zIndex = it.kind === 'vid' ? 1 : 2; }
     else { t.style.rotate = ''; t.style.zIndex = ''; }
+    stTileDom(t, it, r, i);
     const c = coverRect(r, it.ar, it.crop);
     const set = m => { if (!m) return; m.style.left = (c.x - r.x) * K + 'px'; m.style.top = (c.y - r.y) * K + 'px'; m.style.width = c.w * K + 'px'; m.style.height = c.h * K + 'px'; };
     set(it.media); set(it.pv);
   });
   Array.from(board.querySelectorAll('.tile')).forEach(t => { if (!keep.has(t)) t.remove(); });
+  if (stOn()) { const ts = S.items.filter(it => it.kind !== 'vid' && it.tile.parentNode === board).map(it => it.tile); const now = Array.from(board.querySelectorAll('.tile')).filter(t => ts.includes(t)); if (now.some((t, k) => t !== ts[k])) ts.forEach(t => board.insertBefore(t, $('#guides'))); } // later photos sit on top
   drawDeco(rects, W);
+  const tip = $('#tip'); if (tip) tip.innerHTML = stOn() ? 'Tap a photo, then drag to move it<br>Pull its corner dot to resize · pinch to zoom' : 'Use Swap to switch two photos · drag a line to resize<br>Drag to move inside a tile · pinch to zoom';
   // slide guides
   const g = $('#guides'); g.innerHTML = '';
   if (S.mode === 'slides') {

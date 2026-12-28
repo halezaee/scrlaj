@@ -3,6 +3,7 @@ const MODE_TEXTS = {}; // text sticker keeps its own texts, apart from collage/s
 function setMode(m) {
   const wasSticker = S.mode === 'sticker', toSticker = m === 'sticker';
   if (wasSticker !== toSticker) { MODE_TEXTS[wasSticker ? 's' : 'p'] = S.texts; S.texts = MODE_TEXTS[toSticker ? 's' : 'p'] || []; S.sel = -1; if (!S.texts.length) TDEF.color = toSticker ? '#000000' : '#FFFFFF'; }
+  if (m !== 'slides') stOff();
   S.mode = m; document.body.classList.toggle('m-collage', m === 'collage'); document.body.classList.toggle('m-slides', m === 'slides'); document.body.classList.toggle('m-sticker', toSticker);
   if (toSticker) { S.view = { z: 1, x: 0, y: 0 }; return; }
   $('#modeBtn').textContent = (m === 'slides' ? 'Slides' : 'Collage') + ' ▾';

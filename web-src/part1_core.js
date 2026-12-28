@@ -41,7 +41,7 @@ const ICON = {
 function soundIcon(on, dark) { const s = on ? ICON.on : ICON.off; return dark ? s.replace('#fff', 'currentColor') : s; }
 
 const S = {
-  mode: 'collage', items: [], layout: 'random', seed: 1, ratio: '1:1', gap: 0, radius: 0, bstyle: 'solid', bg: '#FFFFFF',
+  mode: 'collage', items: [], layout: 'random', seed: 1, ratio: '1:1', gap: 0, radius: 0, bstyle: 'solid', sstyle: 'none', free: null, bg: '#FFFFFF',
   slides: 3, shape: '4:5', tree: null, texts: [], sel: -1, pq: 4000, vq: 1080, view: { z: 1, x: 0, y: 0 }
 };
 let uidSeq = 1, onEdit = false, busyNow = false;
@@ -247,7 +247,8 @@ function layoutRects() {
     });
   }
   if (S.tree) { if (S.tree.root) place(S.tree, 0, 0, W, H); else place(S.tree, g, g, W - 2 * g, H - 2 * g); }
-  if (S.bstyle === 'polaroid') rects.forEach((r, i) => { // the cell is the whole polaroid card; the picture sits inside its frame
+  if (stOn()) { const F = stLayout(); F.rects.forEach((r, i) => { if (r) rects[i] = r; }); divs.length = 0; }
+  if (polOn()) rects.forEach((r, i) => { // the cell is the whole polaroid card; the picture sits inside its frame
     if (!r) return; const k = Math.min(r.w, r.h); const m = Math.max(3, k * 0.045), b = Math.max(13, k * 0.2);
     rects[i] = { x: r.x + m, y: r.y + m, w: Math.max(1, r.w - 2 * m), h: Math.max(1, r.h - m - b), pm: m, pb: b };
   });

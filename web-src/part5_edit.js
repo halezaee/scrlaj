@@ -39,7 +39,7 @@ function askSave() { if (busyNow) return; if (S.mode === 'sticker') { saveSticke
 function openSheet(name) {
   if (sheetName === 'swap' && name !== 'swap') swapEnd();
   sheetName = name; const dock = $('#dock'); dock.classList.add('open'); dock.classList.toggle('tall', name === 'text');
-  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', move: 'Move text', warp: 'Warp', layers: 'Layers', sound: 'Sound', quality: 'Save quality', swap: 'Swap' };
+  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', move: 'Move text', styles: 'Styles', warp: 'Warp', layers: 'Layers', sound: 'Sound', quality: 'Save quality', swap: 'Swap' };
   $('#sheetTitle').textContent = titles[name] || '';
   const q = name === 'quality'; $('#sheetDone').textContent = q ? 'Proceed' : 'Done'; $('#sheetCancel').style.display = q ? 'block' : 'none';
   buildSheet(); drawBoard(); setTimeout(drawBoard, 270);
@@ -168,6 +168,13 @@ const SHEETS = {
     B.appendChild(n);
   },
   text(B) { buildTextSheet(B); },
+  styles(B) { // slide styles (Hale 2026-12-28)
+    const g = mk('div', 'sgrid');
+    SSTYLES.forEach(([k, n]) => { const b = mk('button', 'sopt' + ((S.sstyle || 'none') === k ? ' on' : '')); b.appendChild(stIcon(k)); const l = mk('span'); l.textContent = n; b.appendChild(l);
+      b.onclick = () => { if ((S.sstyle || 'none') === k) return; stApply(k); buzz(); buildSheet(); }; g.appendChild(b); });
+    B.appendChild(g);
+    const n = mk('div', 'hint2'); n.textContent = SST[S.sstyle] ? 'Drag a photo to move it. Pull its corner dot to resize. Pinch to zoom inside. Shuffle for a new arrangement.' : 'Pick a style. Its words are normal texts you can change.'; B.appendChild(n);
+  },
   move(B) { // Hale 2026-12-09: sliders to place the chosen text exactly
     if (S.sel < 0 && S.texts.length) { S.sel = S.texts.length - 1; drawTexts(); }
     const t = curText();

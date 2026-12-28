@@ -5,6 +5,7 @@ function toLogical(cx, cy) { const r = board.getBoundingClientRect(); const { W,
 function lscale() { const r = board.getBoundingClientRect(); const { W } = canvasSize(); return W / r.width; } // logical units per screen px
 function itemAt(cx, cy) {
   const p = toLogical(cx, cy); const rects = drawBoard.last || [];
+  if (stOn()) { for (let i = S.items.length - 1; i >= 0; i--) { const r = rects[i]; if (r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return i; } return -1; }
   for (let i = 0; i < S.items.length; i++) { const r = rects[i]; if (r && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) return i; }
   return -1;
 }
@@ -48,9 +49,13 @@ function stageDown(e) {
   if (!board.contains(e.target)) { G = S.view.z > 1.01 ? { type: 'vpan', last: { x: e.clientX, y: e.clientY } } : { type: 'none' }; if (S.sel >= 0) { S.sel = -1; drawTexts(); syncTextSheet(); } return; }
   const d = dividerAt(e.clientX, e.clientY);
   if (d) { G = { type: 'div', d, last: toLogical(e.clientX, e.clientY) }; showDivLine(d); buzz(); return; }
+  const sc = stCorner(e.clientX, e.clientY);
+  if (sc >= 0) { const r = S.free.rects[sc]; G = { type: 'presize', i: sc, ar: r.w / r.h }; buzz(); return; }
   const i = itemAt(e.clientX, e.clientY);
+  if (i < 0 && stTileDom.sel != null) { stTileDom.sel = null; drawBoard(); }
   if (i < 0) { G = S.view.z > 1.01 ? { type: 'vpan', last: { x: e.clientX, y: e.clientY } } : { type: 'none' }; return; }
   G = { type: 'tile', i, start: { x: e.clientX, y: e.clientY }, last: toLogical(e.clientX, e.clientY), moved: false };
+  if (stFreeItem(i) && stTileDom.sel !== i) { stTileDom.sel = i; drawBoard(); }
 }
 function startTwo(pts, e) {
   if (G && G.timer) clearTimeout(G.timer);
@@ -91,9 +96,11 @@ function stageMove(e) {
     if (Math.hypot(e.clientX - G.start.x, e.clientY - G.start.y) > 6) G.moved = true; liveTexts(false); return;
   }
   if (G.type === 'tsize') { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(G.c, p) / G.d0, 2, 45); liveTexts(true); return; }
+  if (G.type === 'presize') { stResize(G.i, p, G.ar); drawBoard(); return; }
   if (G.type === 'tile') {
     if (!G.moved && Math.hypot(e.clientX - G.start.x, e.clientY - G.start.y) > 7) { G.moved = true; clearTimeout(G.timer); }
     if (!G.moved) return;
+    if (stFreeItem(G.i)) { stMoveBy(G.i, p.x - G.last.x, p.y - G.last.y); G.last = p; drawBoard(); return; }
     const it = S.items[G.i]; const r = (drawBoard.last || [])[G.i]; if (!r) return;
     const c = coverRect(r, it.ar, it.crop); const dx = p.x - G.last.x, dy = p.y - G.last.y; G.last = p;
     if (c.ox > 0.5) it.crop.x = clamp(it.crop.x - 2 * dx / c.ox, -1, 1);
@@ -126,7 +133,7 @@ function stageUp(e) {
   }
   if (g.type === 'tile' && !g.moved && sheetName === 'swap') swapTap(g.i);
   else if (g.type === 'tile' && !g.moved && S.sel >= 0) { S.sel = -1; drawTexts(); syncTextSheet(); }
-  if (g.type === 'div' || g.type === 'tile' || g.type === 'zoom') invalidateSample();
+  if (g.type === 'div' || g.type === 'tile' || g.type === 'zoom' || g.type === 'presize') invalidateSample();
 }
 // Swap tool (Hale 2026-12-04): tap one tile, then tap the target. The frames stay exactly as they are;
 // only the media inside them change places (no re-layout). Hold-and-drag swap removed.

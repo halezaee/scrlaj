@@ -7,7 +7,7 @@ function pathRound(x, X, Y, W, H, r) {
 /* border styles: drawn in the spacing only (under the tiles), so every export path picks them up */
 const BSTYLES = [['solid', 'Solid'], ['outline', 'Outline'], ['shadow', 'Shadow'], ['stitch', 'Stitched'], ['polaroid', 'Polaroid']];
 /* polaroid (Hale 2026-12-09): white frame with a deep bottom; photos tilt and sit on top of videos, videos stay straight */
-function polOn() { return S.bstyle === 'polaroid'; }
+function polOn() { return S.bstyle === 'polaroid' && !stOn(); }
 function polOf(it, r) {
   const m = r.pm || 4, b = r.pb || 12; let ang = 0;
   if (it.kind !== 'vid') { const R = rng(it.uid * 7919 + S.seed * 104729 + 17); R(); ang = (R() < 0.5 ? -1 : 1) * (1.2 + R() * 3.3); }
@@ -150,14 +150,17 @@ function drawTile(x, it, src, r, e, ox, bare) {
     x.save(); x.shadowColor = 'rgba(0,0,0,.3)'; x.shadowBlur = 1.6 * m; x.shadowOffsetY = 0.35 * m;
     x.fillStyle = '#FFFFFF'; pathRound(x, X - m, Y - m, W + 2 * m, H + m + b, Math.min(rad, 3 * e)); x.fill(); x.restore();
   }
-  if (src) { pathRound(x, X, Y, W, H, rad); x.clip();
-    try { x.drawImage(src, (c.x - ox) * e, c.y * e, c.w * e, c.h * e); } catch (er) { hlog('drawImage ' + er); } }
+  const sty = stOn() && !bare && it.kind !== 'vid' ? S.sstyle : '';
+  if (sty) stUnder(x, sty, X, Y, W, H, e, r);
+  if (src) { if (!stClip(x, sty, X, Y, W, H)) { pathRound(x, X, Y, W, H, rad); x.clip(); }
+    try { stImage(x, sty, src, (c.x - ox) * e, c.y * e, c.w * e, c.h * e, X, Y, W, H); } catch (er) { hlog('drawImage ' + er); } }
   x.restore();
+  if (sty) stOver(x, sty, X, Y, W, H, e, r, it);
 }
 // sync draw with whatever is on screen (preview, sampling)
 function drawScene(x, o) {
   const { rects, W, H } = layoutRects(); const e = o.e, ox = o.ox || 0; const vw = x.canvas.width / e;
-  x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBorders(x, rects, e, ox, vw);
+  x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
   polOrder(S.items.map((it, i) => [it, rects[i]])).forEach(([it, r]) => { if (!r || r.x + r.w < ox || r.x > ox + vw) return; const s = o.src(it); if (s) drawTile(x, it, s, r, e, ox); });
   if (!o.noText) S.texts.forEach(t => drawText(x, t, e, ox, W, H));
 }
@@ -169,7 +172,7 @@ async function renderOut(x, o) {
   const inView = r => r && r.x + r.w > ox - m0 && r.x < ox + vw + m0;
   const topPhotos = pol && o.split;
   if (!o.onlyText) {
-    x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBorders(x, rects, e, ox, vw);
+    x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
     const all = polOrder(S.items.map((it, i) => [it, rects[i]])).filter(([it, r]) => inView(r) && !(topPhotos && it.kind !== 'vid'));
     if (pol && o.skip) all.forEach(([it, r]) => { if (o.skip(it)) drawTile(x, it, null, r, e, ox); }); // frame under a moving video
     const list = all.filter(([it]) => !(o.skip && o.skip(it)));
@@ -758,4 +761,4 @@ window.sjBack = () => {
 
 /* ---------- boot ---------- */
 setMode('collage'); showIntro(true); refreshPickBar();
-window.SCRLAJ_APP = { S, buildTree, drawBoard, drawTexts, liveTexts, layoutRects, save, addText, openSheet, goEdit, isVideoSlide, slidePlan, version: '7.0' };
+window.SCRLAJ_APP = { S, buildTree, drawBoard, drawTexts, liveTexts, layoutRects, save, addText, renderOut: (...a) => renderOut(...a), stApply: (...a) => stApply(...a), openSheet, goEdit, isVideoSlide, slidePlan, version: '7.0' };
