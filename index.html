@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="sj-build" content="1798479923">
+<meta name="sj-build" content="1798481079">
 <meta name="sj-native" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="author" content="Hale Irwin">
@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SCRLAJ">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#0E0E0E">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -36,7 +36,7 @@
   unicode-range: U+41, U+43, U+4a, U+4c, U+52-53;
 }
 
-:root{--bg:#FFFFFF;--fg:#0E0E0E;--muted:rgba(14,14,14,.58);--accent:#CDB088;--surface:#F5F1EA;--raised:#EAE3D7;--line2:rgba(14,14,14,.28);--tile:#E7E1D7;--onaccent:#0E0E0E}
+:root{--bg:#FFFFFF;--fg:#0E0E0E;--muted:rgba(14,14,14,.58);--accent:#FFB020;--surface:#F5F1EA;--raised:#EAE3D7;--line2:rgba(14,14,14,.28);--tile:#E7E1D7;--onaccent:#0E0E0E}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button{font-family:inherit;cursor:pointer;color:inherit}
@@ -88,13 +88,13 @@ header.edit h1{flex:1;margin:0;text-align:center;font-size:20px;font-weight:800}
 .ph-c,.ph-s{display:none}body:not(.m-slides) .ph-c{display:flex}body.m-slides .ph-s{display:flex}
 .ph-c{position:absolute;inset:0;align-items:center;justify-content:center}
 .ph-ghost{position:absolute;inset:14px;display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:1fr;gap:7px}
-.ph-ghost i{background:rgba(205,176,136,.22);border-radius:10px}
+.ph-ghost i{background:rgba(255,176,32,.22);border-radius:10px}
 .ph-card{position:relative;background:#fff;border-radius:18px;padding:16px 26px;box-shadow:0 6px 20px rgba(14,14,14,.06);font-size:18px;font-weight:800;color:var(--fg)}
 .ph-s{flex-direction:column;align-items:center;gap:9px;text-align:center}
 .ph-car{position:relative;display:flex;width:min(258px,62vw,56vh);aspect-ratio:258/108}
-.ph-car b{flex:1;background:#fff;border:2px dashed rgba(205,176,136,.8);margin-left:-2px}
+.ph-car b{flex:1;background:#fff;border:2px dashed rgba(255,176,32,.8);margin-left:-2px}
 .ph-car b:first-child{border-radius:10px 0 0 10px;margin-left:0}.ph-car b:nth-child(3){border-radius:0 10px 10px 0}
-.ph-car i{position:absolute;border-radius:8px;background:rgba(205,176,136,.45)}.ph-car i.dk{background:rgba(14,14,14,.16)}
+.ph-car i{position:absolute;border-radius:8px;background:rgba(255,176,32,.45)}.ph-car i.dk{background:rgba(14,14,14,.16)}
 .ph-dots{display:flex;gap:6px}.ph-dots u{width:7px;height:7px;border-radius:4px;background:#D8CFC0}.ph-dots u.on{width:18px;background:var(--accent)}
 .ph-t{font-size:17px;font-weight:800;color:var(--fg)}.ph-sub{font-size:13px;color:#8A7E6A;margin-top:-5px}
 #board{position:relative;flex:0 0 auto;overflow:hidden;touch-action:none;background:#fff}
@@ -104,7 +104,7 @@ header.edit h1{flex:1;margin:0;text-align:center;font-size:20px;font-weight:800}
 .tile>video{opacity:0;transition:opacity .25s}
 .tile.playing>video{opacity:1}
 .tile.lift{z-index:4;box-shadow:0 0 0 3px var(--accent) inset}
-.tile.lift::after{content:'';position:absolute;inset:0;z-index:3;background:rgba(205,176,136,.35);border:4px solid var(--accent);border-radius:inherit;pointer-events:none}
+.tile.lift::after{content:'';position:absolute;inset:0;z-index:3;background:rgba(255,176,32,.35);border:4px solid var(--accent);border-radius:inherit;pointer-events:none}
 .swapping .tile:not(.lift){animation:glow 1s ease-in-out infinite}
 .tile.target::before{content:'';position:absolute;inset:0;border:3px dashed #fff;z-index:3}
 @keyframes glow{50%{filter:brightness(1.15)}}
@@ -378,9 +378,47 @@ body.pg #pager{display:flex}
 #pager #pgAll{width:auto;white-space:nowrap;font-size:13px;padding:0 10px;background:var(--accent);color:var(--onaccent)}
 #pgNum{font-size:14px;font-weight:800;min-width:54px;text-align:center}
 .stgt{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}.stgt .pill{flex:0 0 auto;font-size:13px;padding:7px 12px}.stgt .pill.on{background:var(--accent);color:var(--bg)}
-.shbox{position:absolute;pointer-events:none}.shd{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);pointer-events:auto;touch-action:none}.shd.side{width:12px;height:12px;margin:-6px 0 0 -6px}.shd::before{content:'';position:absolute;inset:-12px}
+.shbox{position:absolute;pointer-events:none}.shdot{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);pointer-events:auto;touch-action:none}.shdot.side{width:12px;height:12px;margin:-6px 0 0 -6px}.shdot::before{content:'';position:absolute;inset:-12px}
 body.saving .shbox{display:none}
 body.pg #tip{bottom:48px}
+/* ===== Night Film UI (Hale 2026-12-29): dark film look, cream accents, serif titles, typewriter labels ===== */
+:root{--bg:#0E0E0E;--fg:#F3EDE3;--muted:rgba(243,237,227,.56);--accent:#FFB020;--surface:#161616;--raised:#232220;--line2:rgba(243,237,227,.24);--tile:#1E1D1B;--onaccent:#0E0E0E;--film:repeating-linear-gradient(90deg,#0E0E0E 0 9px,transparent 9px 18px)}
+#intro h2,#editTitle,.sheetTitle,#sheet h3{font-family:SjElegant,Georgia,serif;font-style:italic;font-weight:400;letter-spacing:.2px}
+#intro h2{font-size:34px;margin:2px 0 4px}
+#intro .wm,header.top .wm{color:var(--fg)}
+.pickmode{position:relative;background:#1A1918;border-radius:6px;padding:24px 18px;overflow:hidden}
+.pickmode::before,.pickmode::after{content:'';position:absolute;left:8px;right:8px;height:7px;background:var(--film);opacity:.9}
+.pickmode::before{top:6px}.pickmode::after{bottom:6px}
+.pickmode b{font-family:SjElegant,Georgia,serif;font-style:italic;font-weight:400;font-size:clamp(19px,5.6vw,23px)}
+.pickmode small{font-family:SjType,monospace;font-size:11.5px;letter-spacing:.2px;color:var(--muted)}
+.pickmode.dark{background:#1A1918;color:var(--fg)}.pickmode.dark small{color:var(--muted)}
+#introSticker{background:#1A1918;color:var(--fg)}#introSticker small{color:var(--muted)}
+.pickmode svg{border-radius:4px}
+.pickmode.dark b,#introCollage b{color:var(--fg)}
+#introSlides b{color:var(--accent)}
+.chip,.pill.soft{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent);font-family:SjType,monospace;font-weight:600}
+#modeBtn{font-family:SjType,monospace}
+.pill{font-family:SjRound,system-ui,sans-serif}
+#shareApp{background:transparent;color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent);font-family:SjType,monospace;font-weight:600}
+#buildTag{font-family:SjType,monospace}
+.round{background:#232220;color:var(--fg)}
+.tool{font-family:SjType,monospace;text-transform:uppercase;letter-spacing:0;color:var(--muted);font-weight:600;font-size:min(9.6px,2.45vw)}
+.tool i{background:#1C1B1A;box-shadow:inset 0 0 0 1px rgba(255,176,32,.35);color:var(--fg)}
+.tool .tt,.tool .hd{color:var(--fg)}
+#tools,#toolRow{position:relative}
+#toolRow::before{content:'';position:absolute;left:10px;right:10px;top:-10px;height:7px;background:repeating-linear-gradient(90deg,rgba(255,176,32,.28) 0 9px,transparent 9px 18px)}
+#stage #board{box-shadow:0 10px 34px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.06)}
+#preview{background:#161616}
+.ph-card{background:#232220;color:var(--fg);box-shadow:none;font-family:SjElegant,Georgia,serif;font-style:italic;font-weight:400}
+#tip{font-family:SjType,monospace;font-size:11px;letter-spacing:.2px}
+#sheet{background:#141414;box-shadow:0 -1px 0 rgba(255,176,32,.25)}
+#wait{background:rgba(14,14,14,.95);color:var(--fg)}
+.layers .ly button{background:#2a2927;color:var(--fg)}
+#pager{background:#1C1B1A;box-shadow:inset 0 0 0 1px rgba(255,176,32,.35)}
+#pgNum{font-family:SjType,monospace;color:var(--accent)}
+#shuffleBtn{font-family:SjType,monospace;text-transform:uppercase;letter-spacing:.6px;font-size:14px}
+.sopt span,.stgt .pill,.hint2,.qline .pill{font-family:SjType,monospace}
+.stgt .pill.on{background:var(--accent);color:#0E0E0E;box-shadow:none}
 
 </style>
 </head>
@@ -388,18 +426,18 @@ body.pg #tip{bottom:48px}
 
 <section id="intro">
   <button id="shareApp" class="hide" aria-label="Share SCRLAJ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg>Share</button>
-  <div class="brand big"><span class="logo"><svg viewBox="18 18 72 72" aria-hidden="true"><rect x="18" y="18" width="72" height="72" rx="17" fill="#CDB088"/><g transform="translate(8.240 6.480) scale(0.88)"><path d="M46.00,27.00 h32.00 a6,6 0 0 1 6,6 v42.00 a6,6 0 0 1 -6,6 h-32.00 a6,6 0 0 1 -6,-6 v-42.00 a6,6 0 0 1 6,-6 z" fill="#0E0E0E" fill-opacity="0.25"/><path d="M38.00,25.00 h32.00 a6,6 0 0 1 6,6 v46.00 a6,6 0 0 1 -6,6 h-32.00 a6,6 0 0 1 -6,-6 v-46.00 a6,6 0 0 1 6,-6 z" fill="#0E0E0E" fill-opacity="0.5"/><path d="M26.00,22.00 h34.00 a6,6 0 0 1 6,6 v52.00 a6,6 0 0 1 -6,6 h-34.00 a6,6 0 0 1 -6,-6 v-52.00 a6,6 0 0 1 6,-6 z" fill="#FFFFFF"/><path d="M27.00,26.00 h16.04 a3,3 0 0 1 3,3 v24.80 a3,3 0 0 1 -3,3 h-16.04 a3,3 0 0 1 -3,-3 v-24.80 a3,3 0 0 1 3,-3 z" fill="#0E0E0E"/><path d="M26.61,35.86 a4.00,4.00 0 1 0 8.01,0 a4.00,4.00 0 1 0 -8.01,0 z" fill="#FFFFFF"/><path d="M24.00,56.80 l8.82,-12.94 l5.51,6.78 l7.71,-9.24 v15.40 z" fill="#FFFFFF" fill-opacity="0.55"/><path d="M52.04,26.00 h6.96 a3,3 0 0 1 3,3 v7.90 a3,3 0 0 1 -3,3 h-6.96 a3,3 0 0 1 -3,-3 v-7.90 a3,3 0 0 1 3,-3 z" fill="#0E0E0E"/><path d="M52.04,42.90 h6.96 a3,3 0 0 1 3,3 v7.90 a3,3 0 0 1 -3,3 h-6.96 a3,3 0 0 1 -3,-3 v-7.90 a3,3 0 0 1 3,-3 z" fill="#0E0E0E"/><path d="M27.00,59.80 h7.68 a3,3 0 0 1 3,3 v16.20 a3,3 0 0 1 -3,3 h-7.68 a3,3 0 0 1 -3,-3 v-16.20 a3,3 0 0 1 3,-3 z" fill="#0E0E0E"/><path d="M43.68,59.80 h15.32 a3,3 0 0 1 3,3 v16.20 a3,3 0 0 1 -3,3 h-15.32 a3,3 0 0 1 -3,-3 v-16.20 a3,3 0 0 1 3,-3 z" fill="#CDB088"/><path d="M47.34,65.90 l9,5 l-9,5 z" fill="#FFFFFF"/></g></svg></span><span class="wm">SCR<i>LAJ</i></span></div>
+  <div class="brand big"><span class="logo"><svg viewBox="18 18 72 72" aria-hidden="true"><rect x="18" y="18" width="72" height="72" rx="17" fill="#FFB020"/><g transform="translate(8.240 6.480) scale(0.88)"><path d="M46.00,27.00 h32.00 a6,6 0 0 1 6,6 v42.00 a6,6 0 0 1 -6,6 h-32.00 a6,6 0 0 1 -6,-6 v-42.00 a6,6 0 0 1 6,-6 z" fill="#0E0E0E" fill-opacity="0.25"/><path d="M38.00,25.00 h32.00 a6,6 0 0 1 6,6 v46.00 a6,6 0 0 1 -6,6 h-32.00 a6,6 0 0 1 -6,-6 v-46.00 a6,6 0 0 1 6,-6 z" fill="#0E0E0E" fill-opacity="0.5"/><path d="M26.00,22.00 h34.00 a6,6 0 0 1 6,6 v52.00 a6,6 0 0 1 -6,6 h-34.00 a6,6 0 0 1 -6,-6 v-52.00 a6,6 0 0 1 6,-6 z" fill="#FFFFFF"/><path d="M27.00,26.00 h16.04 a3,3 0 0 1 3,3 v24.80 a3,3 0 0 1 -3,3 h-16.04 a3,3 0 0 1 -3,-3 v-24.80 a3,3 0 0 1 3,-3 z" fill="#0E0E0E"/><path d="M26.61,35.86 a4.00,4.00 0 1 0 8.01,0 a4.00,4.00 0 1 0 -8.01,0 z" fill="#FFFFFF"/><path d="M24.00,56.80 l8.82,-12.94 l5.51,6.78 l7.71,-9.24 v15.40 z" fill="#FFFFFF" fill-opacity="0.55"/><path d="M52.04,26.00 h6.96 a3,3 0 0 1 3,3 v7.90 a3,3 0 0 1 -3,3 h-6.96 a3,3 0 0 1 -3,-3 v-7.90 a3,3 0 0 1 3,-3 z" fill="#0E0E0E"/><path d="M52.04,42.90 h6.96 a3,3 0 0 1 3,3 v7.90 a3,3 0 0 1 -3,3 h-6.96 a3,3 0 0 1 -3,-3 v-7.90 a3,3 0 0 1 3,-3 z" fill="#0E0E0E"/><path d="M27.00,59.80 h7.68 a3,3 0 0 1 3,3 v16.20 a3,3 0 0 1 -3,3 h-7.68 a3,3 0 0 1 -3,-3 v-16.20 a3,3 0 0 1 3,-3 z" fill="#0E0E0E"/><path d="M43.68,59.80 h15.32 a3,3 0 0 1 3,3 v16.20 a3,3 0 0 1 -3,3 h-15.32 a3,3 0 0 1 -3,-3 v-16.20 a3,3 0 0 1 3,-3 z" fill="#FFB020"/><path d="M47.34,65.90 l9,5 l-9,5 z" fill="#FFFFFF"/></g></svg></span><span class="wm">SCR<i>LAJ</i></span></div>
   <h2>Tell your story</h2>
   <button class="pickmode" id="introCollage">
-    <svg viewBox="0 0 96 96" aria-hidden="true"><rect x="2" y="2" width="92" height="92" rx="14" fill="#FFFFFF"/><rect x="9" y="9" width="37" height="37" rx="4" fill="#CDB088" opacity=".7"/><rect x="50" y="9" width="37" height="16" rx="4" fill="#CDB088" opacity=".5"/><rect x="50" y="29" width="18" height="17" rx="4" fill="#CDB088" opacity=".5"/><rect x="72" y="29" width="15" height="17" rx="4" fill="#CDB088" opacity=".5"/><rect x="9" y="50" width="18" height="37" rx="4" fill="#CDB088" opacity=".5"/><rect x="31" y="50" width="26" height="17" rx="4" fill="#CDB088" opacity=".5"/><rect x="61" y="50" width="26" height="37" rx="4" fill="#CDB088" opacity=".7"/><rect x="31" y="71" width="26" height="16" rx="4" fill="#CDB088" opacity=".5"/></svg>
+    <svg viewBox="0 0 96 96" aria-hidden="true"><rect x="2" y="2" width="92" height="92" rx="14" fill="#FFFFFF"/><rect x="9" y="9" width="37" height="37" rx="4" fill="#FFB020" opacity=".7"/><rect x="50" y="9" width="37" height="16" rx="4" fill="#FFB020" opacity=".5"/><rect x="50" y="29" width="18" height="17" rx="4" fill="#FFB020" opacity=".5"/><rect x="72" y="29" width="15" height="17" rx="4" fill="#FFB020" opacity=".5"/><rect x="9" y="50" width="18" height="37" rx="4" fill="#FFB020" opacity=".5"/><rect x="31" y="50" width="26" height="17" rx="4" fill="#FFB020" opacity=".5"/><rect x="61" y="50" width="26" height="37" rx="4" fill="#FFB020" opacity=".7"/><rect x="31" y="71" width="26" height="16" rx="4" fill="#FFB020" opacity=".5"/></svg>
     <span><b>Photo collage</b><small>Lots of photos and videos together in one picture or one video.</small></span>
   </button>
   <button class="pickmode dark" id="introSlides">
-    <svg viewBox="0 0 96 96" aria-hidden="true"><g fill="#FFFFFF" stroke="#0E0E0E" stroke-opacity=".45" stroke-width="1.6" stroke-dasharray="3.5 3"><rect x="2" y="16" width="31" height="54" rx="5"/><rect x="33" y="16" width="31" height="54"/><rect x="64" y="16" width="31" height="54" rx="5"/></g><rect x="8" y="22" width="44" height="24" rx="4" fill="#CDB088"/><rect x="56" y="38" width="33" height="26" rx="4" fill="#0E0E0E" opacity=".2"/><rect x="8" y="51" width="24" height="13" rx="3" fill="#CDB088"/><rect x="36" y="78" width="12" height="5" rx="2.5" fill="#0E0E0E"/><circle cx="54.5" cy="80.5" r="2.5" fill="#FFFFFF"/><circle cx="62.5" cy="80.5" r="2.5" fill="#FFFFFF"/></svg>
+    <svg viewBox="0 0 96 96" aria-hidden="true"><g fill="#FFFFFF" stroke="#0E0E0E" stroke-opacity=".45" stroke-width="1.6" stroke-dasharray="3.5 3"><rect x="2" y="16" width="31" height="54" rx="5"/><rect x="33" y="16" width="31" height="54"/><rect x="64" y="16" width="31" height="54" rx="5"/></g><rect x="8" y="22" width="44" height="24" rx="4" fill="#FFB020"/><rect x="56" y="38" width="33" height="26" rx="4" fill="#0E0E0E" opacity=".2"/><rect x="8" y="51" width="24" height="13" rx="3" fill="#FFB020"/><rect x="36" y="78" width="12" height="5" rx="2.5" fill="#0E0E0E"/><circle cx="54.5" cy="80.5" r="2.5" fill="#FFFFFF"/><circle cx="62.5" cy="80.5" r="2.5" fill="#FFFFFF"/></svg>
     <span><b>Instagram slides</b><small>One seamless picture over 2–10 swipeable slides. Each video gets a slide of its own.</small></span>
   </button>
   <button class="pickmode sticker" id="introSticker">
-    <svg viewBox="0 0 96 96" aria-hidden="true"><defs><pattern id="chk" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#FFFFFF"/><rect width="6" height="6" fill="#E9E4DA"/><rect x="6" y="6" width="6" height="6" fill="#E9E4DA"/></pattern></defs><rect x="2" y="2" width="92" height="92" rx="14" fill="url(#chk)"/><path d="M14 56 Q48 22 82 56" fill="none" stroke="#CDB088" stroke-width="3" stroke-dasharray="4 4" opacity=".7"/><text x="48" y="58" text-anchor="middle" font-family="Archivo Black,system-ui,sans-serif" font-weight="900" font-size="27" fill="#0E0E0E" stroke="#FFFFFF" stroke-width="5" paint-order="stroke" transform="rotate(-8 48 52)">Hey!</text><text x="70" y="84" font-size="20" text-anchor="middle">✨</text></svg>
+    <svg viewBox="0 0 96 96" aria-hidden="true"><defs><pattern id="chk" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#FFFFFF"/><rect width="6" height="6" fill="#E9E4DA"/><rect x="6" y="6" width="6" height="6" fill="#E9E4DA"/></pattern></defs><rect x="2" y="2" width="92" height="92" rx="14" fill="url(#chk)"/><path d="M14 56 Q48 22 82 56" fill="none" stroke="#FFB020" stroke-width="3" stroke-dasharray="4 4" opacity=".7"/><text x="48" y="58" text-anchor="middle" font-family="Archivo Black,system-ui,sans-serif" font-weight="900" font-size="27" fill="#0E0E0E" stroke="#FFFFFF" stroke-width="5" paint-order="stroke" transform="rotate(-8 48 52)">Hey!</text><text x="70" y="84" font-size="20" text-anchor="middle">✨</text></svg>
     <span><b>Text sticker</b><small>Your words and emoji on a see-through background, ready for any status.</small></span>
   </button>
   <p id="buildTag"></p>
@@ -407,7 +445,7 @@ body.pg #tip{bottom:48px}
 
 <section id="pick" class="page">
   <header class="top">
-    <div class="brand"><span class="logo"><svg viewBox="18 18 72 72" aria-hidden="true"><rect x="18" y="18" width="72" height="72" rx="17" fill="#CDB088"/><g transform="translate(8.240 6.480) scale(0.88)"><path d="M46.00,27.00 h32.00 a6,6 0 0 1 6,6 v42.00 a6,6 0 0 1 -6,6 h-32.00 a6,6 0 0 1 -6,-6 v-42.00 a6,6 0 0 1 6,-6 z" fill="#0E0E0E" fill-opacity="0.25"/><path d="M38.00,25.00 h32.00 a6,6 0 0 1 6,6 v46.00 a6,6 0 0 1 -6,6 h-32.00 a6,6 0 0 1 -6,-6 v-46.00 a6,6 0 0 1 6,-6 z" fill="#0E0E0E" fill-opacity="0.5"/><path d="M26.00,22.00 h34.00 a6,6 0 0 1 6,6 v52.00 a6,6 0 0 1 -6,6 h-34.00 a6,6 0 0 1 -6,-6 v-52.00 a6,6 0 0 1 6,-6 z" fill="#FFFFFF"/><path d="M27.00,26.00 h16.04 a3,3 0 0 1 3,3 v24.80 a3,3 0 0 1 -3,3 h-16.04 a3,3 0 0 1 -3,-3 v-24.80 a3,3 0 0 1 3,-3 z" fill="#0E0E0E"/><path d="M26.61,35.86 a4.00,4.00 0 1 0 8.01,0 a4.00,4.00 0 1 0 -8.01,0 z" fill="#FFFFFF"/><path d="M24.00,56.80 l8.82,-12.94 l5.51,6.78 l7.71,-9.24 v15.40 z" fill="#FFFFFF" fill-opacity="0.55"/><path d="M52.04,26.00 h6.96 a3,3 0 0 1 3,3 v7.90 a3,3 0 0 1 -3,3 h-6.96 a3,3 0 0 1 -3,-3 v-7.90 a3,3 0 0 1 3,-3 z" fill="#0E0E0E"/><path d="M52.04,42.90 h6.96 a3,3 0 0 1 3,3 v7.90 a3,3 0 0 1 -3,3 h-6.96 a3,3 0 0 1 -3,-3 v-7.90 a3,3 0 0 1 3,-3 z" fill="#0E0E0E"/><path d="M27.00,59.80 h7.68 a3,3 0 0 1 3,3 v16.20 a3,3 0 0 1 -3,3 h-7.68 a3,3 0 0 1 -3,-3 v-16.20 a3,3 0 0 1 3,-3 z" fill="#0E0E0E"/><path d="M43.68,59.80 h15.32 a3,3 0 0 1 3,3 v16.20 a3,3 0 0 1 -3,3 h-15.32 a3,3 0 0 1 -3,-3 v-16.20 a3,3 0 0 1 3,-3 z" fill="#CDB088"/><path d="M47.34,65.90 l9,5 l-9,5 z" fill="#FFFFFF"/></g></svg></span><span class="wm">SCR<i>LAJ</i></span></div>
+    <div class="brand"><span class="logo"><svg viewBox="18 18 72 72" aria-hidden="true"><rect x="18" y="18" width="72" height="72" rx="17" fill="#FFB020"/><g transform="translate(8.240 6.480) scale(0.88)"><path d="M46.00,27.00 h32.00 a6,6 0 0 1 6,6 v42.00 a6,6 0 0 1 -6,6 h-32.00 a6,6 0 0 1 -6,-6 v-42.00 a6,6 0 0 1 6,-6 z" fill="#0E0E0E" fill-opacity="0.25"/><path d="M38.00,25.00 h32.00 a6,6 0 0 1 6,6 v46.00 a6,6 0 0 1 -6,6 h-32.00 a6,6 0 0 1 -6,-6 v-46.00 a6,6 0 0 1 6,-6 z" fill="#0E0E0E" fill-opacity="0.5"/><path d="M26.00,22.00 h34.00 a6,6 0 0 1 6,6 v52.00 a6,6 0 0 1 -6,6 h-34.00 a6,6 0 0 1 -6,-6 v-52.00 a6,6 0 0 1 6,-6 z" fill="#FFFFFF"/><path d="M27.00,26.00 h16.04 a3,3 0 0 1 3,3 v24.80 a3,3 0 0 1 -3,3 h-16.04 a3,3 0 0 1 -3,-3 v-24.80 a3,3 0 0 1 3,-3 z" fill="#0E0E0E"/><path d="M26.61,35.86 a4.00,4.00 0 1 0 8.01,0 a4.00,4.00 0 1 0 -8.01,0 z" fill="#FFFFFF"/><path d="M24.00,56.80 l8.82,-12.94 l5.51,6.78 l7.71,-9.24 v15.40 z" fill="#FFFFFF" fill-opacity="0.55"/><path d="M52.04,26.00 h6.96 a3,3 0 0 1 3,3 v7.90 a3,3 0 0 1 -3,3 h-6.96 a3,3 0 0 1 -3,-3 v-7.90 a3,3 0 0 1 3,-3 z" fill="#0E0E0E"/><path d="M52.04,42.90 h6.96 a3,3 0 0 1 3,3 v7.90 a3,3 0 0 1 -3,3 h-6.96 a3,3 0 0 1 -3,-3 v-7.90 a3,3 0 0 1 3,-3 z" fill="#0E0E0E"/><path d="M27.00,59.80 h7.68 a3,3 0 0 1 3,3 v16.20 a3,3 0 0 1 -3,3 h-7.68 a3,3 0 0 1 -3,-3 v-16.20 a3,3 0 0 1 3,-3 z" fill="#0E0E0E"/><path d="M43.68,59.80 h15.32 a3,3 0 0 1 3,3 v16.20 a3,3 0 0 1 -3,3 h-15.32 a3,3 0 0 1 -3,-3 v-16.20 a3,3 0 0 1 3,-3 z" fill="#FFB020"/><path d="M47.34,65.90 l9,5 l-9,5 z" fill="#FFFFFF"/></g></svg></span><span class="wm">SCR<i>LAJ</i></span></div>
     <button id="modeBtn" class="chip">Collage ▾</button>
     <button id="goEdit" class="pill" disabled>Next</button>
   </header>
@@ -988,7 +1026,7 @@ function stLayers(rects) {
   const si = stTileDom.sel, sr = si != null && rects[si];
   if (sr && stFreeItem(si)) { const box = mk('i', 'shbox'); const rot = sr.fx && sr.fx.rot && S.items[si].kind !== 'vid' ? sr.fx.rot : 0;
     box.style.cssText = `left:${sr.x * K}px;top:${sr.y * K}px;width:${sr.w * K}px;height:${sr.h * K}px;${rot ? 'rotate:' + rot + 'deg;' : ''}`;
-    [['nw', 0, 0], ['n', 50, 0], ['ne', 100, 0], ['e', 100, 50], ['se', 100, 100], ['s', 50, 100], ['sw', 0, 100], ['w', 0, 50]].forEach(([h, x, y]) => { const d = mk('b', 'shd' + (h.length === 1 ? ' side' : '')); d.dataset.h = h; d.dataset.hi = si; d.style.left = x + '%'; d.style.top = y + '%'; box.appendChild(d); });
+    [['nw', 0, 0], ['n', 50, 0], ['ne', 100, 0], ['e', 100, 50], ['se', 100, 100], ['s', 50, 100], ['sw', 0, 100], ['w', 0, 50]].forEach(([h, x, y]) => { const d = mk('b', 'shdot' + (h.length === 1 ? ' side' : '')); d.dataset.h = h; d.dataset.hi = si; d.style.left = x + '%'; d.style.top = y + '%'; box.appendChild(d); });
     over.appendChild(box); }
   S.items.forEach((it, i) => { const r = rects[i]; if (!r || !r.fx || !r.fx.clip) return;
     const box = mk('i', 'sclipbox'); box.style.cssText = `left:${r.x * K}px;top:${r.y * K}px;width:${r.w * K}px;height:${r.h * K}px;${r.fx.rot && it.kind !== 'vid' ? 'rotate:' + r.fx.rot + 'deg;' : ''}`;

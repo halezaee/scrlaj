@@ -515,7 +515,7 @@ function stLayers(rects) {
   const si = stTileDom.sel, sr = si != null && rects[si];
   if (sr && stFreeItem(si)) { const box = mk('i', 'shbox'); const rot = sr.fx && sr.fx.rot && S.items[si].kind !== 'vid' ? sr.fx.rot : 0;
     box.style.cssText = `left:${sr.x * K}px;top:${sr.y * K}px;width:${sr.w * K}px;height:${sr.h * K}px;${rot ? 'rotate:' + rot + 'deg;' : ''}`;
-    [['nw', 0, 0], ['n', 50, 0], ['ne', 100, 0], ['e', 100, 50], ['se', 100, 100], ['s', 50, 100], ['sw', 0, 100], ['w', 0, 50]].forEach(([h, x, y]) => { const d = mk('b', 'shd' + (h.length === 1 ? ' side' : '')); d.dataset.h = h; d.dataset.hi = si; d.style.left = x + '%'; d.style.top = y + '%'; box.appendChild(d); });
+    [['nw', 0, 0], ['n', 50, 0], ['ne', 100, 0], ['e', 100, 50], ['se', 100, 100], ['s', 50, 100], ['sw', 0, 100], ['w', 0, 50]].forEach(([h, x, y]) => { const d = mk('b', 'shdot' + (h.length === 1 ? ' side' : '')); d.dataset.h = h; d.dataset.hi = si; d.style.left = x + '%'; d.style.top = y + '%'; box.appendChild(d); });
     over.appendChild(box); }
   S.items.forEach((it, i) => { const r = rects[i]; if (!r || !r.fx || !r.fx.clip) return;
     const box = mk('i', 'sclipbox'); box.style.cssText = `left:${r.x * K}px;top:${r.y * K}px;width:${r.w * K}px;height:${r.h * K}px;${r.fx.rot && it.kind !== 'vid' ? 'rotate:' + r.fx.rot + 'deg;' : ''}`;
