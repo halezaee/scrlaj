@@ -381,3 +381,8 @@ body.pg #tip{bottom:48px}
 #shuffleBtn{font-family:SjType,monospace;text-transform:uppercase;letter-spacing:.6px;font-size:14px}
 .sopt span,.stgt .pill,.hint2,.qline .pill{font-family:SjType,monospace}
 .stgt .pill.on{background:var(--accent);color:#0E0E0E;box-shadow:none}
+/* snap guides (2026-12-29) */
+#snapG{position:absolute;inset:0;pointer-events:none;z-index:7}
+#snapG i{position:absolute;background:#FFB020;box-shadow:0 0 0 .5px rgba(0,0,0,.35)}
+#snapG .sgv{top:0;bottom:0;width:1.5px}
+#snapG .sgh{left:0;right:0;height:1.5px}

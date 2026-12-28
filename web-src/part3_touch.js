@@ -102,11 +102,11 @@ function stageMove(e) {
   }
   if (G.type === 'tsize') { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(G.c, p) / G.d0, 2, 45); liveTexts(true); return; }
   if (G.type === 'presize') { stResize(G.i, p, G.ar); drawBoard(); return; }
-  if (G.type === 'fres') { stHandleDrag(G.i, G.h, p.x - G.last.x, p.y - G.last.y); G.last = p; drawBoard(); return; }
+  if (G.type === 'fres') { stDragHandle(G, p.x - G.last.x, p.y - G.last.y); G.last = p; drawBoard(); return; }
   if (G.type === 'tile') {
     if (!G.moved && Math.hypot(e.clientX - G.start.x, e.clientY - G.start.y) > 7) { G.moved = true; clearTimeout(G.timer); }
     if (!G.moved) return;
-    if (stFreeItem(G.i)) { stMoveBy(G.i, p.x - G.last.x, p.y - G.last.y); G.last = p; drawBoard(); return; }
+    if (stFreeItem(G.i)) { stDragMove(G, p.x - G.last.x, p.y - G.last.y); G.last = p; drawBoard(); return; }
     const it = S.items[G.i]; const r = (drawBoard.last || [])[G.i]; if (!r) return;
     const c = coverRect(r, it.ar, it.crop); const dx = p.x - G.last.x, dy = p.y - G.last.y; G.last = p;
     if (c.ox > 0.5) it.crop.x = clamp(it.crop.x - 2 * dx / c.ox, -1, 1);
@@ -126,7 +126,7 @@ function stageUp(e) {
   if (!G) return;
   if (G.timer) clearTimeout(G.timer);
   if (P.size > 0) { if (G.type === 'zoom' || G.type === 'vzoom' || G.type === 'tpinch' || G.type === 'fpinch') G = { type: 'none' }; return; }
-  const g = G; G = null; showDivLine(null);
+  const g = G; G = null; showDivLine(null); if (g.type === 'fres' || g.type === 'tile') stGuides(null);
   if (g.type === 'swap') {
     endSwapLook();
     if (g.target >= 0) { swapItems(g.i, g.target); buzz(); }

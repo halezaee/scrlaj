@@ -569,3 +569,49 @@ function pagerOn() { return onEdit && S.mode === 'slides' && S.pager !== false &
   st.addEventListener('pointerdown', e => { sx = !board.contains(e.target) && pagerOn() ? { x: e.clientX, y: e.clientY } : null; });
   st.addEventListener('pointerup', e => { if (!sx) return; const dx = e.clientX - sx.x, dy = e.clientY - sx.y; sx = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); });
 })();
+/* ---------- snap (Hale 2026-12-29): while moving or stretching a photo, its edges and centre pull onto
+   slide edges, slide centres, the middle line and the other photos' edges, with amber guide lines ---------- */
+function stSnapLines(i) {
+  const { W, H } = canvasSize(); const xs = [], ys = [0, H / 2, H]; const n = Math.max(1, Math.round(W / LOGICAL));
+  for (let k = 0; k <= n; k++) { xs.push(k * LOGICAL); if (k < n) xs.push((k + 0.5) * LOGICAL); }
+  if (Math.abs(n * LOGICAL - W) > 1) xs.push(W, W / 2);
+  S.free.rects.forEach((r, j) => {
+    if (!r || j === i || !stFreeItem(j) || (r.fx && r.fx.bg)) return;
+    if (r.fx && r.fx.rot) { xs.push(r.x + r.w / 2); ys.push(r.y + r.h / 2); return; }
+    xs.push(r.x, r.x + r.w / 2, r.x + r.w); ys.push(r.y, r.y + r.h / 2, r.y + r.h);
+  });
+  return { xs, ys };
+}
+function stNear(vals, lines, tol) {
+  let b = null; vals.forEach(v => lines.forEach(l => { const d = l - v; if (Math.abs(d) < tol && (!b || Math.abs(d) < Math.abs(b.d))) b = { d, l }; })); return b;
+}
+function stSnap(i, mode, h) {
+  const r = S.free.rects[i]; const L = stSnapLines(i); const tol = 9 * lscale(); const g = { x: null, y: null };
+  const rot = r.fx && r.fx.rot && S.items[i].kind !== 'vid';
+  if (mode === 'move') {
+    const bx = stNear(rot ? [r.x + r.w / 2] : [r.x, r.x + r.w / 2, r.x + r.w], L.xs, tol); if (bx) { r.x += bx.d; g.x = bx.l; }
+    const by = stNear(rot ? [r.y + r.h / 2] : [r.y, r.y + r.h / 2, r.y + r.h], L.ys, tol); if (by) { r.y += by.d; g.y = by.l; }
+  } else if (!rot) {
+    if (h.includes('e')) { const b = stNear([r.x + r.w], L.xs, tol); if (b && r.w + b.d >= 60) { r.w += b.d; g.x = b.l; } }
+    if (h.includes('w')) { const b = stNear([r.x], L.xs, tol); if (b && r.w - b.d >= 60) { r.x += b.d; r.w -= b.d; g.x = b.l; } }
+    if (h.includes('s')) { const b = stNear([r.y + r.h], L.ys, tol); if (b && r.h + b.d >= 60) { r.h += b.d; g.y = b.l; } }
+    if (h.includes('n')) { const b = stNear([r.y], L.ys, tol); if (b && r.h - b.d >= 60) { r.y += b.d; r.h -= b.d; g.y = b.l; } }
+  }
+  stGuides(g); return g;
+}
+function stGuides(g) {
+  let el = $('#snapG'); if (!el) { el = mk('div'); el.id = 'snapG'; board.appendChild(el); }
+  el.innerHTML = ''; const key = g ? (g.x == null ? '' : Math.round(g.x)) + '|' + (g.y == null ? '' : Math.round(g.y)) : '|';
+  if (g && g.x != null) { const a = mk('i', 'sgv'); a.style.left = (g.x * K - 0.75) + 'px'; el.appendChild(a); }
+  if (g && g.y != null) { const a = mk('i', 'sgh'); a.style.top = (g.y * K - 0.75) + 'px'; el.appendChild(a); }
+  if (key !== '|' && key !== stGuides.k) buzz(); stGuides.k = key;
+}
+// drag helpers keep the unsnapped position, so a photo slides off a guide once the finger moves past it
+function stDragMove(G, dx, dy) {
+  const r = S.free.rects[G.i]; if (!G.raw) G.raw = { x: r.x, y: r.y };
+  G.raw.x += dx; G.raw.y += dy; r.x = G.raw.x; r.y = G.raw.y; stKeepIn(G.i); stSnap(G.i, 'move');
+}
+function stDragHandle(G, dx, dy) {
+  const r = S.free.rects[G.i]; if (!G.raw) G.raw = { x: r.x, y: r.y, w: r.w, h: r.h };
+  Object.assign(r, G.raw); stHandleDrag(G.i, G.h, dx, dy); G.raw = { x: r.x, y: r.y, w: r.w, h: r.h }; stSnap(G.i, 'size', G.h);
+}
