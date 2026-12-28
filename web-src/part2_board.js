@@ -90,9 +90,9 @@ function fitBoard() {
   const fitPrev = !onEdit && !isLand();
   const pg = pagerOn(); document.body.classList.toggle('pg', onEdit && S.mode === 'slides' && !!S.items.length);
   if (pg) S.page = clamp(S.page || 0, 0, S.slides - 1);
-  const top = onEdit && S.mode === 'slides' ? 46 : 0, bot = top && tipOn() ? 38 : 0;
-  if (onEdit) { host.style.paddingTop = top ? top + 'px' : ''; host.style.paddingBottom = bot ? bot + 'px' : ''; }
-  const hw = Math.max(40, host.clientWidth - pad), hh = top ? Math.max(40, host.clientHeight - pad - top - bot) : fitPrev ? Math.max(40, window.innerHeight * 0.4 - pad) : Math.max(40, host.clientHeight - pad - (onEdit && tipOn() ? 26 : 0));
+  const pgh = onEdit && S.mode === 'slides' ? 46 : 0, top = 0, bot = pgh ? pgh + (tipOn() ? 38 : 0) : 0; // pager sits under the slide (Hale 2026-12-29)
+  if (onEdit) { host.style.paddingTop = ''; host.style.paddingBottom = bot ? bot + 'px' : ''; }
+  const hw = Math.max(40, host.clientWidth - pad), hh = pgh ? Math.max(40, host.clientHeight - pad - bot) : fitPrev ? Math.max(40, window.innerHeight * 0.4 - pad) : Math.max(40, host.clientHeight - pad - (onEdit && tipOn() ? 26 : 0));
   const fitK = pg ? Math.min(hw / LOGICAL, hh / H) : Math.min(hw / W, hh / H);
   // while the keyboard is up, keep the preview the size it had before it opened
   // while the keyboard is up the preview settles once to fit above the text panel, then holds that size
@@ -144,7 +144,7 @@ function drawBoard() {
   Array.from(board.querySelectorAll('.tile')).forEach(t => { if (!keep.has(t)) t.remove(); });
   if (stOn()) { const ts = polOrder(S.items.map((it, i) => [it, rects[i]])).map(p => p[0]).filter(it => it.tile.parentNode === board).map(it => it.tile); const now = Array.from(board.querySelectorAll('.tile')).filter(t => ts.includes(t)); if (now.some((t, k) => t !== ts[k])) ts.forEach(t => board.insertBefore(t, $('#guides'))); } // later photos sit on top
   drawDeco(rects, W); stLayers(rects);
-  const tip = $('#tip'); if (tip) tip.innerHTML = stOn() ? 'Tap a photo, then drag to move it<br>Pull its corner dot to resize · pinch to zoom' : 'Use Swap to switch two photos · drag a line to resize<br>Drag to move inside a tile · pinch to zoom';
+  const tip = $('#tip'); if (tip) tip.innerHTML = stOn() ? 'Tap a photo, then drag to move it<br>Pull any dot to stretch · pinch to resize and turn' : 'Use Swap to switch two photos · drag a line to resize<br>Drag to move inside a tile · pinch to zoom';
   // slide guides
   const g = $('#guides'); g.innerHTML = '';
   if (S.mode === 'slides') {

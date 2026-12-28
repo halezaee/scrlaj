@@ -100,9 +100,9 @@ function stPlace(st, L, X, Wr, H, R, F, first, span) {
 }
 function stPlaceNone(L, X, Wr, H, R, F) { // the classic seamless look, but just for this slide
   const g = S.gap;
-  if (L.length === 1) { F.rects[L[0]] = { x: X + g, y: g, w: Wr - 2 * g, h: H - 2 * g }; return; }
+  if (L.length === 1) { F.rects[L[0]] = { x: X + g, y: g, w: Wr - 2 * g, h: H - 2 * g, fx: stFx({}) }; return; }
   const t = fitTree(L, (Wr - 2 * g) / Math.max(1, H - 2 * g), R); const tmp = []; placeFit(t, X + g, g, Wr - 2 * g, H - 2 * g, g, tmp);
-  L.forEach(i => { if (tmp[i]) F.rects[i] = tmp[i]; });
+  L.forEach(i => { if (tmp[i]) F.rects[i] = Object.assign(tmp[i], { fx: stFx({}) }); });
 }
 function stLayout() {
   if (S.free && S.free.sig === stSig()) return S.free;
@@ -268,6 +268,23 @@ function stIcon(id) {
 }
 /* ----- touch: drag a styled photo to move it, pull its corner dot to resize (Hale: resize on every style) ----- */
 function stFreeItem(i) { return stOn() && S.free && !!S.free.rects[i] && S.items[i] && S.items[i].kind !== 'vid' && sheetName !== 'swap'; }
+// free resize from any of the 8 dots (Hale 2026-12-29): corners stretch both ways, sides one way; the photo crops to fill
+function stHandleDrag(i, h, dx, dy) {
+  const r = S.free.rects[i]; const a = (r.fx && r.fx.rot && S.items[i].kind !== 'vid' ? r.fx.rot : 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  const lx = dx * c + dy * s, ly = -dx * s + dy * c; const MIN = 60; let sx = 0, sy = 0;
+  if (h.includes('e')) r.w = Math.max(MIN, r.w + lx);
+  if (h.includes('w')) { const nw = Math.max(MIN, r.w - lx); sx = r.w - nw; r.w = nw; }
+  if (h.includes('s')) r.h = Math.max(MIN, r.h + ly);
+  if (h.includes('n')) { const nh = Math.max(MIN, r.h - ly); sy = r.h - nh; r.h = nh; }
+  r.x += sx * c - sy * s; r.y += sx * s + sy * c; stKeepIn(i);
+}
+function stPinch(i, f, da) { // two fingers: scale about the centre and turn
+  const G0 = stPinch.g; const r = S.free.rects[i]; const cx = G0.x + G0.w / 2, cy = G0.y + G0.h / 2;
+  const g = S.free.reg[i]; const { H } = canvasSize(); let k = Math.max(f, 60 / Math.min(G0.w, G0.h)); if (g) k = Math.min(k, g.W / G0.w, H * 1.2 / G0.h);
+  r.w = G0.w * k; r.h = G0.h * k; r.x = cx - r.w / 2; r.y = cy - r.h / 2;
+  if (r.fx && S.items[i].kind !== 'vid') { let a = ((G0.rot + da) % 360 + 360) % 360; if (a > 180) a -= 360; if (Math.abs(a) < 4) a = 0; r.fx.rot = a; }
+  stKeepIn(i);
+}
 function stCorner(cx, cy) {
   if (!stOn() || !S.free || sheetName === 'swap') return -1; const p = toLogical(cx, cy); const tol = 22 * lscale();
   for (let i = S.items.length - 1; i >= 0; i--) { if (!stFreeItem(i) || i !== stTileDom.sel) continue; const r = S.free.rects[i]; if (Math.abs(p.x - (r.x + r.w)) < tol && Math.abs(p.y - (r.y + r.h)) < tol) return i; }
@@ -495,6 +512,11 @@ function stLayers(rects) {
     if (d.type === 'card') { const c = mk('i', 'scard'); c.style.cssText = `left:${d.x * K}px;top:${d.y * K}px;width:${d.w * K}px;height:${d.h * K}px;background-color:${d.color};${d.rot ? 'rotate:' + d.rot + 'deg;' : ''}${d.grid ? `background-image:linear-gradient(rgba(70,90,140,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(70,90,140,.22) 1px,transparent 1px);background-size:${d.grid * K}px ${d.grid * K}px;` : ''}`; mid.appendChild(c); }
     if (d.type === 'clip') clipEl(d.x * K, d.y * K, d.s * K, d.rot, mid);
   });
+  const si = stTileDom.sel, sr = si != null && rects[si];
+  if (sr && stFreeItem(si)) { const box = mk('i', 'shbox'); const rot = sr.fx && sr.fx.rot && S.items[si].kind !== 'vid' ? sr.fx.rot : 0;
+    box.style.cssText = `left:${sr.x * K}px;top:${sr.y * K}px;width:${sr.w * K}px;height:${sr.h * K}px;${rot ? 'rotate:' + rot + 'deg;' : ''}`;
+    [['nw', 0, 0], ['n', 50, 0], ['ne', 100, 0], ['e', 100, 50], ['se', 100, 100], ['s', 50, 100], ['sw', 0, 100], ['w', 0, 50]].forEach(([h, x, y]) => { const d = mk('b', 'shd' + (h.length === 1 ? ' side' : '')); d.dataset.h = h; d.dataset.hi = si; d.style.left = x + '%'; d.style.top = y + '%'; box.appendChild(d); });
+    over.appendChild(box); }
   S.items.forEach((it, i) => { const r = rects[i]; if (!r || !r.fx || !r.fx.clip) return;
     const box = mk('i', 'sclipbox'); box.style.cssText = `left:${r.x * K}px;top:${r.y * K}px;width:${r.w * K}px;height:${r.h * K}px;${r.fx.rot && it.kind !== 'vid' ? 'rotate:' + r.fx.rot + 'deg;' : ''}`;
     const k = Math.min(r.w, r.h); clipEl(r.w * K / 2, -r.fx.ring * k * K, Math.max(18, k * 0.2) * K, 0, box); over.appendChild(box); });

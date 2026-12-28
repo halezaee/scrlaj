@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="sj-build" content="1798479742">
+<meta name="sj-build" content="1798479923">
 <meta name="sj-native" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="author" content="Hale Irwin">
@@ -362,23 +362,25 @@ body.m-sticker .tool[data-t=styles]{display:none}
 .sopt .sti{width:100%;max-width:54px;aspect-ratio:4/5;border-radius:6px;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
 .sopt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .tile.ssel{outline:2px solid var(--accent);outline-offset:1px}
-.tile.ssel::after{content:'';position:absolute;right:3px;bottom:3px;width:11px;height:11px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);z-index:4;pointer-events:none}
 .tile.s-cap{box-shadow:0 5px 16px rgba(0,0,0,.22)}
 .tile.s-cow{box-shadow:0 0 0 var(--sm) #fff,0 4px 14px var(--sm) rgba(0,0,0,.3)}
 .tile.s-cow>img,.tile.s-cow>video{filter:grayscale(1)}
 .tile.s-film{box-shadow:0 0 0 var(--sf) #111,0 0 12px var(--sf) rgba(0,0,0,.3)}
 .tile .sfx{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
-body.saving .tile.ssel::after{display:none}body.saving .tile.ssel{outline:0}
+body.saving body.saving .tile.ssel{outline:0}
 .shd{font-size:12px;font-weight:800;color:var(--muted);margin:6px 4px 2px;letter-spacing:.04em;text-transform:uppercase}
 #stMid,#stOver{position:absolute;inset:0;pointer-events:none}#stMid{z-index:2}#stOver{z-index:4}
 .scard{position:absolute;box-shadow:0 6px 18px rgba(0,0,0,.35)}.sclip{position:absolute;line-height:0;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.35))}.sclipbox{position:absolute}
-#pager{display:none;position:absolute;top:6px;left:50%;transform:translateX(-50%);z-index:7;align-items:center;gap:6px;background:var(--raised);border-radius:20px;padding:4px 6px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+#pager{display:none;position:absolute;bottom:6px;left:50%;transform:translateX(-50%);z-index:7;align-items:center;gap:6px;background:var(--raised);border-radius:20px;padding:4px 6px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 body.pg #pager{display:flex}
 #pager button{border:0;background:transparent;color:var(--fg);font-size:22px;font-weight:800;width:34px;height:30px;border-radius:15px;line-height:1}
 #pager button:disabled{opacity:.25}
-#pager #pgAll{width:auto;font-size:13px;padding:0 10px;background:var(--accent);color:var(--onaccent)}
+#pager #pgAll{width:auto;white-space:nowrap;font-size:13px;padding:0 10px;background:var(--accent);color:var(--onaccent)}
 #pgNum{font-size:14px;font-weight:800;min-width:54px;text-align:center}
 .stgt{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}.stgt .pill{flex:0 0 auto;font-size:13px;padding:7px 12px}.stgt .pill.on{background:var(--accent);color:var(--bg)}
+.shbox{position:absolute;pointer-events:none}.shd{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--accent);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);pointer-events:auto;touch-action:none}.shd.side{width:12px;height:12px;margin:-6px 0 0 -6px}.shd::before{content:'';position:absolute;inset:-12px}
+body.saving .shbox{display:none}
+body.pg #tip{bottom:48px}
 
 </style>
 </head>
@@ -571,9 +573,9 @@ function stPlace(st, L, X, Wr, H, R, F, first, span) {
 }
 function stPlaceNone(L, X, Wr, H, R, F) { // the classic seamless look, but just for this slide
   const g = S.gap;
-  if (L.length === 1) { F.rects[L[0]] = { x: X + g, y: g, w: Wr - 2 * g, h: H - 2 * g }; return; }
+  if (L.length === 1) { F.rects[L[0]] = { x: X + g, y: g, w: Wr - 2 * g, h: H - 2 * g, fx: stFx({}) }; return; }
   const t = fitTree(L, (Wr - 2 * g) / Math.max(1, H - 2 * g), R); const tmp = []; placeFit(t, X + g, g, Wr - 2 * g, H - 2 * g, g, tmp);
-  L.forEach(i => { if (tmp[i]) F.rects[i] = tmp[i]; });
+  L.forEach(i => { if (tmp[i]) F.rects[i] = Object.assign(tmp[i], { fx: stFx({}) }); });
 }
 function stLayout() {
   if (S.free && S.free.sig === stSig()) return S.free;
@@ -739,6 +741,23 @@ function stIcon(id) {
 }
 /* ----- touch: drag a styled photo to move it, pull its corner dot to resize (Hale: resize on every style) ----- */
 function stFreeItem(i) { return stOn() && S.free && !!S.free.rects[i] && S.items[i] && S.items[i].kind !== 'vid' && sheetName !== 'swap'; }
+// free resize from any of the 8 dots (Hale 2026-12-29): corners stretch both ways, sides one way; the photo crops to fill
+function stHandleDrag(i, h, dx, dy) {
+  const r = S.free.rects[i]; const a = (r.fx && r.fx.rot && S.items[i].kind !== 'vid' ? r.fx.rot : 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+  const lx = dx * c + dy * s, ly = -dx * s + dy * c; const MIN = 60; let sx = 0, sy = 0;
+  if (h.includes('e')) r.w = Math.max(MIN, r.w + lx);
+  if (h.includes('w')) { const nw = Math.max(MIN, r.w - lx); sx = r.w - nw; r.w = nw; }
+  if (h.includes('s')) r.h = Math.max(MIN, r.h + ly);
+  if (h.includes('n')) { const nh = Math.max(MIN, r.h - ly); sy = r.h - nh; r.h = nh; }
+  r.x += sx * c - sy * s; r.y += sx * s + sy * c; stKeepIn(i);
+}
+function stPinch(i, f, da) { // two fingers: scale about the centre and turn
+  const G0 = stPinch.g; const r = S.free.rects[i]; const cx = G0.x + G0.w / 2, cy = G0.y + G0.h / 2;
+  const g = S.free.reg[i]; const { H } = canvasSize(); let k = Math.max(f, 60 / Math.min(G0.w, G0.h)); if (g) k = Math.min(k, g.W / G0.w, H * 1.2 / G0.h);
+  r.w = G0.w * k; r.h = G0.h * k; r.x = cx - r.w / 2; r.y = cy - r.h / 2;
+  if (r.fx && S.items[i].kind !== 'vid') { let a = ((G0.rot + da) % 360 + 360) % 360; if (a > 180) a -= 360; if (Math.abs(a) < 4) a = 0; r.fx.rot = a; }
+  stKeepIn(i);
+}
 function stCorner(cx, cy) {
   if (!stOn() || !S.free || sheetName === 'swap') return -1; const p = toLogical(cx, cy); const tol = 22 * lscale();
   for (let i = S.items.length - 1; i >= 0; i--) { if (!stFreeItem(i) || i !== stTileDom.sel) continue; const r = S.free.rects[i]; if (Math.abs(p.x - (r.x + r.w)) < tol && Math.abs(p.y - (r.y + r.h)) < tol) return i; }
@@ -966,6 +985,11 @@ function stLayers(rects) {
     if (d.type === 'card') { const c = mk('i', 'scard'); c.style.cssText = `left:${d.x * K}px;top:${d.y * K}px;width:${d.w * K}px;height:${d.h * K}px;background-color:${d.color};${d.rot ? 'rotate:' + d.rot + 'deg;' : ''}${d.grid ? `background-image:linear-gradient(rgba(70,90,140,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(70,90,140,.22) 1px,transparent 1px);background-size:${d.grid * K}px ${d.grid * K}px;` : ''}`; mid.appendChild(c); }
     if (d.type === 'clip') clipEl(d.x * K, d.y * K, d.s * K, d.rot, mid);
   });
+  const si = stTileDom.sel, sr = si != null && rects[si];
+  if (sr && stFreeItem(si)) { const box = mk('i', 'shbox'); const rot = sr.fx && sr.fx.rot && S.items[si].kind !== 'vid' ? sr.fx.rot : 0;
+    box.style.cssText = `left:${sr.x * K}px;top:${sr.y * K}px;width:${sr.w * K}px;height:${sr.h * K}px;${rot ? 'rotate:' + rot + 'deg;' : ''}`;
+    [['nw', 0, 0], ['n', 50, 0], ['ne', 100, 0], ['e', 100, 50], ['se', 100, 100], ['s', 50, 100], ['sw', 0, 100], ['w', 0, 50]].forEach(([h, x, y]) => { const d = mk('b', 'shd' + (h.length === 1 ? ' side' : '')); d.dataset.h = h; d.dataset.hi = si; d.style.left = x + '%'; d.style.top = y + '%'; box.appendChild(d); });
+    over.appendChild(box); }
   S.items.forEach((it, i) => { const r = rects[i]; if (!r || !r.fx || !r.fx.clip) return;
     const box = mk('i', 'sclipbox'); box.style.cssText = `left:${r.x * K}px;top:${r.y * K}px;width:${r.w * K}px;height:${r.h * K}px;${r.fx.rot && it.kind !== 'vid' ? 'rotate:' + r.fx.rot + 'deg;' : ''}`;
     const k = Math.min(r.w, r.h); clipEl(r.w * K / 2, -r.fx.ring * k * K, Math.max(18, k * 0.2) * K, 0, box); over.appendChild(box); });
@@ -1383,9 +1407,9 @@ function fitBoard() {
   const fitPrev = !onEdit && !isLand();
   const pg = pagerOn(); document.body.classList.toggle('pg', onEdit && S.mode === 'slides' && !!S.items.length);
   if (pg) S.page = clamp(S.page || 0, 0, S.slides - 1);
-  const top = onEdit && S.mode === 'slides' ? 46 : 0, bot = top && tipOn() ? 38 : 0;
-  if (onEdit) { host.style.paddingTop = top ? top + 'px' : ''; host.style.paddingBottom = bot ? bot + 'px' : ''; }
-  const hw = Math.max(40, host.clientWidth - pad), hh = top ? Math.max(40, host.clientHeight - pad - top - bot) : fitPrev ? Math.max(40, window.innerHeight * 0.4 - pad) : Math.max(40, host.clientHeight - pad - (onEdit && tipOn() ? 26 : 0));
+  const pgh = onEdit && S.mode === 'slides' ? 46 : 0, top = 0, bot = pgh ? pgh + (tipOn() ? 38 : 0) : 0; // pager sits under the slide (Hale 2026-12-29)
+  if (onEdit) { host.style.paddingTop = ''; host.style.paddingBottom = bot ? bot + 'px' : ''; }
+  const hw = Math.max(40, host.clientWidth - pad), hh = pgh ? Math.max(40, host.clientHeight - pad - bot) : fitPrev ? Math.max(40, window.innerHeight * 0.4 - pad) : Math.max(40, host.clientHeight - pad - (onEdit && tipOn() ? 26 : 0));
   const fitK = pg ? Math.min(hw / LOGICAL, hh / H) : Math.min(hw / W, hh / H);
   // while the keyboard is up, keep the preview the size it had before it opened
   // while the keyboard is up the preview settles once to fit above the text panel, then holds that size
@@ -1437,7 +1461,7 @@ function drawBoard() {
   Array.from(board.querySelectorAll('.tile')).forEach(t => { if (!keep.has(t)) t.remove(); });
   if (stOn()) { const ts = polOrder(S.items.map((it, i) => [it, rects[i]])).map(p => p[0]).filter(it => it.tile.parentNode === board).map(it => it.tile); const now = Array.from(board.querySelectorAll('.tile')).filter(t => ts.includes(t)); if (now.some((t, k) => t !== ts[k])) ts.forEach(t => board.insertBefore(t, $('#guides'))); } // later photos sit on top
   drawDeco(rects, W); stLayers(rects);
-  const tip = $('#tip'); if (tip) tip.innerHTML = stOn() ? 'Tap a photo, then drag to move it<br>Pull its corner dot to resize · pinch to zoom' : 'Use Swap to switch two photos · drag a line to resize<br>Drag to move inside a tile · pinch to zoom';
+  const tip = $('#tip'); if (tip) tip.innerHTML = stOn() ? 'Tap a photo, then drag to move it<br>Pull any dot to stretch · pinch to resize and turn' : 'Use Swap to switch two photos · drag a line to resize<br>Drag to move inside a tile · pinch to zoom';
   // slide guides
   const g = $('#guides'); g.innerHTML = '';
   if (S.mode === 'slides') {
@@ -1599,6 +1623,7 @@ function stageDown(e) {
     const c = { x: t.x * W, y: t.y * H }; const p = toLogical(e.clientX, e.clientY);
     G = { type: 'tsize', i, c, d0: Math.max(1, dist(c, p)), s0: t.size }; return;
   }
+  if (e.target.dataset && e.target.dataset.h && stFreeItem(+e.target.dataset.hi)) { G = { type: 'fres', i: +e.target.dataset.hi, h: e.target.dataset.h, last: toLogical(e.clientX, e.clientY) }; buzz(); return; }
   if (tx) {
     const i = +tx.dataset.ti; const was = S.sel === i; S.sel = i; drawTexts();
     G = { type: 'tmove', i, last: toLogical(e.clientX, e.clientY), start: { x: e.clientX, y: e.clientY }, moved: false, was }; return;
@@ -1620,6 +1645,9 @@ function startTwo(pts, e) {
   const a = pts[0], b = pts[1];
   if (G && (G.type === 'tmove' || G.type === 'tsize')) { const t = S.texts[G.i]; G = { type: 'tpinch', i: G.i, d0: Math.max(10, dist(a, b)), s0: t.size }; return; }
   const ia = itemAt(a.x, a.y), ib = itemAt(b.x, b.y);
+  const fs = G && (G.type === 'tile' || G.type === 'fres') && stFreeItem(G.i) ? G.i : (stTileDom.sel != null && (ia === stTileDom.sel || ib === stTileDom.sel) && stFreeItem(stTileDom.sel) ? stTileDom.sel : -1);
+  if (fs >= 0) { const r = S.free.rects[fs]; stPinch.g = { x: r.x, y: r.y, w: r.w, h: r.h, rot: r.fx ? r.fx.rot || 0 : 0 }; stTileDom.sel = fs;
+    G = { type: 'fpinch', i: fs, d0: Math.max(10, dist(a, b)), a0: Math.atan2(b.y - a.y, b.x - a.x) }; return; }
   if (ia >= 0 && ia === ib) { const it = S.items[ia]; G = { type: 'zoom', i: ia, d0: Math.max(10, dist(a, b)), z0: it.crop.z, m: mid(a, b) }; return; }
   const r = board.getBoundingClientRect(); const v = S.view; const m = mid(a, b);
   const C0 = { x: r.left + r.width / 2 - v.x, y: r.top + r.height / 2 - v.y };
@@ -1632,6 +1660,7 @@ function stageMove(e) {
   if (G.type === 'zoom' && pts.length >= 2) {
     const it = S.items[G.i]; it.crop.z = clamp(G.z0 * dist(pts[0], pts[1]) / G.d0, 1, 6); drawBoard(); return;
   }
+  if (G.type === 'fpinch' && pts.length >= 2) { const a = pts[0], b = pts[1]; stPinch(G.i, dist(a, b) / G.d0, (Math.atan2(b.y - a.y, b.x - a.x) - G.a0) * 180 / Math.PI); drawBoard(); return; }
   if (G.type === 'tpinch' && pts.length >= 2) { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(pts[0], pts[1]) / G.d0, 2, 45); liveTexts(true); return; }
   if (G.type === 'vzoom' && pts.length >= 2) {
     const v = S.view; const m = mid(pts[0], pts[1]); v.z = clamp(G.z0 * dist(pts[0], pts[1]) / G.d0, 1, 8);
@@ -1654,6 +1683,7 @@ function stageMove(e) {
   }
   if (G.type === 'tsize') { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(G.c, p) / G.d0, 2, 45); liveTexts(true); return; }
   if (G.type === 'presize') { stResize(G.i, p, G.ar); drawBoard(); return; }
+  if (G.type === 'fres') { stHandleDrag(G.i, G.h, p.x - G.last.x, p.y - G.last.y); G.last = p; drawBoard(); return; }
   if (G.type === 'tile') {
     if (!G.moved && Math.hypot(e.clientX - G.start.x, e.clientY - G.start.y) > 7) { G.moved = true; clearTimeout(G.timer); }
     if (!G.moved) return;
@@ -1676,7 +1706,7 @@ function stageUp(e) {
   P.delete(e.pointerId);
   if (!G) return;
   if (G.timer) clearTimeout(G.timer);
-  if (P.size > 0) { if (G.type === 'zoom' || G.type === 'vzoom' || G.type === 'tpinch') G = { type: 'none' }; return; }
+  if (P.size > 0) { if (G.type === 'zoom' || G.type === 'vzoom' || G.type === 'tpinch' || G.type === 'fpinch') G = { type: 'none' }; return; }
   const g = G; G = null; showDivLine(null);
   if (g.type === 'swap') {
     endSwapLook();
@@ -1690,7 +1720,7 @@ function stageUp(e) {
   }
   if (g.type === 'tile' && !g.moved && sheetName === 'swap') swapTap(g.i);
   else if (g.type === 'tile' && !g.moved && S.sel >= 0) { S.sel = -1; drawTexts(); syncTextSheet(); }
-  if (g.type === 'div' || g.type === 'tile' || g.type === 'zoom' || g.type === 'presize') invalidateSample();
+  if (g.type === 'div' || g.type === 'tile' || g.type === 'zoom' || g.type === 'presize' || g.type === 'fres' || g.type === 'fpinch') invalidateSample();
 }
 // Swap tool (Hale 2026-12-04): tap one tile, then tap the target. The frames stay exactly as they are;
 // only the media inside them change places (no re-layout). Hold-and-drag swap removed.
@@ -2146,7 +2176,7 @@ const SHEETS = {
     };
     if (S.mode === 'collage') group('', CSTYLES, stFxIcon);
     else { group('Layouts', SSTYLES, stIcon); group('Window', WSTYLES, stFxIcon); group('Collage looks', CSTYLES.filter(c => c[0] !== 'none'), stFxIcon); }
-    const n = mk('div', 'hint2'); n.textContent = stOn() ? 'Drag a photo to move it. Pull its corner dot to resize. Pinch to zoom inside. Shuffle for a new arrangement.' : 'Pick a style. Its words are normal texts you can change.'; B.appendChild(n);
+    const n = mk('div', 'hint2'); n.textContent = stOn() ? 'Tap a photo, then drag it to move. Pull any dot to stretch it. Pinch with two fingers to resize and turn it.' : 'Pick a style. Its words are normal texts you can change.'; B.appendChild(n);
   },
   move(B) { // Hale 2026-12-09: sliders to place the chosen text exactly
     if (S.sel < 0 && S.texts.length) { S.sel = S.texts.length - 1; drawTexts(); }

@@ -195,7 +195,7 @@ const SHEETS = {
     };
     if (S.mode === 'collage') group('', CSTYLES, stFxIcon);
     else { group('Layouts', SSTYLES, stIcon); group('Window', WSTYLES, stFxIcon); group('Collage looks', CSTYLES.filter(c => c[0] !== 'none'), stFxIcon); }
-    const n = mk('div', 'hint2'); n.textContent = stOn() ? 'Drag a photo to move it. Pull its corner dot to resize. Pinch to zoom inside. Shuffle for a new arrangement.' : 'Pick a style. Its words are normal texts you can change.'; B.appendChild(n);
+    const n = mk('div', 'hint2'); n.textContent = stOn() ? 'Tap a photo, then drag it to move. Pull any dot to stretch it. Pinch with two fingers to resize and turn it.' : 'Pick a style. Its words are normal texts you can change.'; B.appendChild(n);
   },
   move(B) { // Hale 2026-12-09: sliders to place the chosen text exactly
     if (S.sel < 0 && S.texts.length) { S.sel = S.texts.length - 1; drawTexts(); }

@@ -42,6 +42,7 @@ function stageDown(e) {
     const c = { x: t.x * W, y: t.y * H }; const p = toLogical(e.clientX, e.clientY);
     G = { type: 'tsize', i, c, d0: Math.max(1, dist(c, p)), s0: t.size }; return;
   }
+  if (e.target.dataset && e.target.dataset.h && stFreeItem(+e.target.dataset.hi)) { G = { type: 'fres', i: +e.target.dataset.hi, h: e.target.dataset.h, last: toLogical(e.clientX, e.clientY) }; buzz(); return; }
   if (tx) {
     const i = +tx.dataset.ti; const was = S.sel === i; S.sel = i; drawTexts();
     G = { type: 'tmove', i, last: toLogical(e.clientX, e.clientY), start: { x: e.clientX, y: e.clientY }, moved: false, was }; return;
@@ -63,6 +64,9 @@ function startTwo(pts, e) {
   const a = pts[0], b = pts[1];
   if (G && (G.type === 'tmove' || G.type === 'tsize')) { const t = S.texts[G.i]; G = { type: 'tpinch', i: G.i, d0: Math.max(10, dist(a, b)), s0: t.size }; return; }
   const ia = itemAt(a.x, a.y), ib = itemAt(b.x, b.y);
+  const fs = G && (G.type === 'tile' || G.type === 'fres') && stFreeItem(G.i) ? G.i : (stTileDom.sel != null && (ia === stTileDom.sel || ib === stTileDom.sel) && stFreeItem(stTileDom.sel) ? stTileDom.sel : -1);
+  if (fs >= 0) { const r = S.free.rects[fs]; stPinch.g = { x: r.x, y: r.y, w: r.w, h: r.h, rot: r.fx ? r.fx.rot || 0 : 0 }; stTileDom.sel = fs;
+    G = { type: 'fpinch', i: fs, d0: Math.max(10, dist(a, b)), a0: Math.atan2(b.y - a.y, b.x - a.x) }; return; }
   if (ia >= 0 && ia === ib) { const it = S.items[ia]; G = { type: 'zoom', i: ia, d0: Math.max(10, dist(a, b)), z0: it.crop.z, m: mid(a, b) }; return; }
   const r = board.getBoundingClientRect(); const v = S.view; const m = mid(a, b);
   const C0 = { x: r.left + r.width / 2 - v.x, y: r.top + r.height / 2 - v.y };
@@ -75,6 +79,7 @@ function stageMove(e) {
   if (G.type === 'zoom' && pts.length >= 2) {
     const it = S.items[G.i]; it.crop.z = clamp(G.z0 * dist(pts[0], pts[1]) / G.d0, 1, 6); drawBoard(); return;
   }
+  if (G.type === 'fpinch' && pts.length >= 2) { const a = pts[0], b = pts[1]; stPinch(G.i, dist(a, b) / G.d0, (Math.atan2(b.y - a.y, b.x - a.x) - G.a0) * 180 / Math.PI); drawBoard(); return; }
   if (G.type === 'tpinch' && pts.length >= 2) { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(pts[0], pts[1]) / G.d0, 2, 45); liveTexts(true); return; }
   if (G.type === 'vzoom' && pts.length >= 2) {
     const v = S.view; const m = mid(pts[0], pts[1]); v.z = clamp(G.z0 * dist(pts[0], pts[1]) / G.d0, 1, 8);
@@ -97,6 +102,7 @@ function stageMove(e) {
   }
   if (G.type === 'tsize') { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(G.c, p) / G.d0, 2, 45); liveTexts(true); return; }
   if (G.type === 'presize') { stResize(G.i, p, G.ar); drawBoard(); return; }
+  if (G.type === 'fres') { stHandleDrag(G.i, G.h, p.x - G.last.x, p.y - G.last.y); G.last = p; drawBoard(); return; }
   if (G.type === 'tile') {
     if (!G.moved && Math.hypot(e.clientX - G.start.x, e.clientY - G.start.y) > 7) { G.moved = true; clearTimeout(G.timer); }
     if (!G.moved) return;
@@ -119,7 +125,7 @@ function stageUp(e) {
   P.delete(e.pointerId);
   if (!G) return;
   if (G.timer) clearTimeout(G.timer);
-  if (P.size > 0) { if (G.type === 'zoom' || G.type === 'vzoom' || G.type === 'tpinch') G = { type: 'none' }; return; }
+  if (P.size > 0) { if (G.type === 'zoom' || G.type === 'vzoom' || G.type === 'tpinch' || G.type === 'fpinch') G = { type: 'none' }; return; }
   const g = G; G = null; showDivLine(null);
   if (g.type === 'swap') {
     endSwapLook();
@@ -133,7 +139,7 @@ function stageUp(e) {
   }
   if (g.type === 'tile' && !g.moved && sheetName === 'swap') swapTap(g.i);
   else if (g.type === 'tile' && !g.moved && S.sel >= 0) { S.sel = -1; drawTexts(); syncTextSheet(); }
-  if (g.type === 'div' || g.type === 'tile' || g.type === 'zoom' || g.type === 'presize') invalidateSample();
+  if (g.type === 'div' || g.type === 'tile' || g.type === 'zoom' || g.type === 'presize' || g.type === 'fres' || g.type === 'fpinch') invalidateSample();
 }
 // Swap tool (Hale 2026-12-04): tap one tile, then tap the target. The frames stay exactly as they are;
 // only the media inside them change places (no re-layout). Hold-and-drag swap removed.
