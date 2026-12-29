@@ -57,10 +57,10 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         try {
             Window w = getWindow();
-            w.setStatusBarColor(Color.WHITE);
-            w.setNavigationBarColor(Color.WHITE);
-            int f = w.getDecorView().getSystemUiVisibility() | 0x2000; // light status bar (dark icons)
-            if (android.os.Build.VERSION.SDK_INT >= 26) f |= 0x10;     // light navigation bar
+            // Night Film look (8.7): dark bars with light icons
+            w.setStatusBarColor(0xFF0E0E0E);
+            w.setNavigationBarColor(0xFF0E0E0E);
+            int f = w.getDecorView().getSystemUiVisibility() & ~0x2000 & ~0x10;
             w.getDecorView().setSystemUiVisibility(f);
         } catch (Throwable ignored) { }
         gallery = new Gallery(this);
@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
         io.execute(() -> Gallery.clearCache(this));
         io.execute(() -> { if (WebUpdate.check(this)) js("window.onWebUpdate&&onWebUpdate()"); });
         web = new WebView(this);
-        web.setBackgroundColor(Color.WHITE);
+        web.setBackgroundColor(0xFF0E0E0E);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE); // everything is local; keep no web cache on the phone
@@ -243,7 +243,7 @@ public class MainActivity extends Activity {
             nb.setSmallIcon(icon)
               .setContentTitle(ok ? "Your video is ready" : "Video not saved")
               .setContentText(ok ? "Saved to your Gallery." : "Something went wrong. Open SCRLAJ to try again.")
-              .setColor(0xFFCDB088)
+              .setColor(0xFFFFB020)
               .setAutoCancel(true)
               .setContentIntent(pi);
             if (Build.VERSION.SDK_INT < 26) nb.setPriority(android.app.Notification.PRIORITY_HIGH).setDefaults(android.app.Notification.DEFAULT_ALL);
