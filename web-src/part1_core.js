@@ -30,14 +30,12 @@ const FONTS = [
   { id: 'round', name: 'Rounded', fam: 'SjRound,system-ui,sans-serif', w: 400 },
   { id: 'marker', name: 'Marker', fam: 'SjMarker,cursive', w: 400 },
   { id: 'retro', name: 'Retro', fam: 'SjRetro,Georgia,serif', w: 400 },
-  // added 2026-12-29 (all SIL OFL): Bungee, Dela Gothic One, Knewave, Gloria Hallelujah, Reenie Beanie, Unbounded, Krona One, Doto, Bowlby One, Mrs Saint Delafield, Sacramento
+  // added 2026-12-29 (all SIL OFL): Bungee, Knewave, Gloria Hallelujah, Reenie Beanie, Unbounded, Doto, Bowlby One, Mrs Saint Delafield, Sacramento
   { id: 'block', name: 'Block', fam: 'SjBlock,Impact,sans-serif', w: 400 },
-  { id: 'heavy', name: 'Heavy', fam: 'SjHeavy,Impact,sans-serif', w: 400 },
   { id: 'brush', name: 'Brush', fam: 'SjBrush,cursive', w: 400 },
   { id: 'doodle', name: 'Doodle', fam: 'SjDoodle,cursive', w: 400 },
   { id: 'scribble', name: 'Scribble', fam: 'SjScribble,cursive', w: 400 },
   { id: 'wide', name: 'Wide', fam: 'SjWide,sans-serif', w: 400 },
-  { id: 'stretch', name: 'Stretch', fam: 'SjStretch,sans-serif', w: 400 },
   { id: 'dots', name: 'Dotted', fam: 'SjDots,monospace', w: 400 },
   { id: 'punch', name: 'Punch', fam: 'SjPunch,Impact,sans-serif', w: 400 },
   { id: 'sign', name: 'Signature', fam: 'SjSign,cursive', w: 400 },
