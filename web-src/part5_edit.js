@@ -194,7 +194,10 @@ const SHEETS = {
       B.appendChild(g);
     };
     if (S.mode === 'collage') group('', CSTYLES, stFxIcon);
-    else { group('Layouts', SSTYLES, stIcon); group('Window', WSTYLES, stFxIcon); group('Collage looks', CSTYLES.filter(c => c[0] !== 'none'), stFxIcon); }
+    else { // Hale 2026-12-30: look-alike styles hidden in Slides
+      const hide = { winblur: 1, winmono: 1, winprint: 1, winnight: 1, winsoft: 1, cwin: 1, cmem: 1, coffset: 1, cscrap: 1, caption: 1, cowhide: 1 };
+      const keep = c => !hide[c[0]] || c[0] === cur;
+      group('Layouts', SSTYLES.filter(keep), stIcon); group('Window', WSTYLES.filter(keep), stFxIcon); group('Collage looks', CSTYLES.filter(c => c[0] !== 'none' && keep(c)), stFxIcon); }
     const n = mk('div', 'hint2'); n.textContent = stOn() ? 'Tap a photo, then drag it to move. Pull any dot to stretch it. Pinch with two fingers to resize and turn it.' : 'Pick a style. Its words are normal texts you can change.'; B.appendChild(n);
   },
   move(B) { // Hale 2026-12-09: sliders to place the chosen text exactly
