@@ -57,10 +57,10 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         try {
             Window w = getWindow();
-            // Night Film look (8.7): dark bars with light icons
-            w.setStatusBarColor(0xFF0E0E0E);
-            w.setNavigationBarColor(0xFF0E0E0E);
-            int f = w.getDecorView().getSystemUiVisibility() & ~0x2000 & ~0x10;
+            // Light look (8.8): light bars with dark icons
+            w.setStatusBarColor(0xFFF3F3F3);
+            w.setNavigationBarColor(0xFFF3F3F3);
+            int f = w.getDecorView().getSystemUiVisibility() | 0x2000 | (android.os.Build.VERSION.SDK_INT >= 26 ? 0x10 : 0);
             w.getDecorView().setSystemUiVisibility(f);
         } catch (Throwable ignored) { }
         gallery = new Gallery(this);
@@ -69,7 +69,7 @@ public class MainActivity extends Activity {
         io.execute(() -> Gallery.clearCache(this));
         io.execute(() -> { if (WebUpdate.check(this)) js("window.onWebUpdate&&onWebUpdate()"); });
         web = new WebView(this);
-        web.setBackgroundColor(0xFF0E0E0E);
+        web.setBackgroundColor(0xFFF3F3F3);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setCacheMode(WebSettings.LOAD_NO_CACHE); // everything is local; keep no web cache on the phone
