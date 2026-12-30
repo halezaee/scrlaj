@@ -38,6 +38,13 @@ function syncSound(it) {
   refreshPickBar();
 }
 // undo needs removed items intact: hide and pause only (URLs are freed on a fresh start)
+/* the tapped photo or video (Hale 2026-12-31): Delete and Move work on it, in every mode */
+let itemSel = -1;
+function setItemSel(i) { if (itemSel === i) return; itemSel = i; if (i >= 0 && S.sel >= 0) { S.sel = -1; drawTexts(); } drawBoard(); }
+function delItem(i) {
+  const it = S.items[i]; if (!it) return; softDrop(it); S.items.splice(i, 1); itemSel = -1; stTileDom.sel = null;
+  buzz(); buildTree(); drawBoard(); invalidateSample(); try { refreshPickBar(); refreshCells(); } catch (e) {}
+}
 function softDrop(it) { try { if (it.kind === 'vid') it.media.pause(); } catch (e) {} if (it.tile && it.tile.parentNode) it.tile.remove(); }
 function dropItem(it) {
   try { if (it.kind === 'vid') { it.media.pause(); it.media.removeAttribute('src'); it.media.load(); } } catch (e) {}
@@ -132,7 +139,7 @@ function drawBoard() {
   const prev = drawBoard.anim ? new Map(S.items.filter(it => it.tile.parentNode === board).map(it => [it.tile, [it.tile.offsetLeft, it.tile.offsetTop, it.tile.offsetWidth, it.tile.offsetHeight]])) : null;
   S.items.forEach((it, i) => {
     const r = rects[i]; const t = it.tile; if (!r) { if (t.parentNode) t.remove(); return; }
-    keep.add(t); if (t.parentNode !== board) board.insertBefore(t, $('#guides'));
+    keep.add(t); if (t.parentNode !== board) board.insertBefore(t, $('#guides')); t.classList.toggle('isel', onEdit && i === itemSel && S.sel < 0);
     t.style.left = r.x * K + 'px'; t.style.top = r.y * K + 'px'; t.style.width = r.w * K + 'px'; t.style.height = r.h * K + 'px';
     t.style.borderRadius = Math.min(S.radius, r.w / 2, r.h / 2) * K + 'px';
     t.classList.toggle('tiny', r.w * K < 70 || r.h * K < 70);
@@ -230,7 +237,7 @@ function styleTextEl(e, t, px) {
 let txDraft = false, txRaf = 0, txIdle = 0;
 function txLookKey(t, d) { if (t.stk) return ['stk', t.stk, t.size, K].join('|'); const w = t.warp || {}; return [t.text, t.font, t.color, t.style, boxColorOf(t), t.size, K, d, w.s, w.b, w.h, w.v, txDraft && hasWarp(t) ? 'draft' : ''].join('|'); }
 function drawTexts() {
-  const kd = $('#stkDel'); if (kd) kd.classList.toggle('nosel', !(S.sel >= 0 && S.texts[S.sel]));
+  const kd = $('#stkDel'); if (kd) kd.classList.toggle('nosel', !(S.sel >= 0 && S.texts[S.sel]) && !S.items[itemSel]);
   const { W, H } = canvasSize(); const d = Math.min(window.devicePixelRatio || 1, 3);
   const old = board.querySelectorAll('.tx'); const pool = new Map(); old.forEach(e => { if (e._t) pool.set(e._t, e); else e.remove(); });
   const list = [];

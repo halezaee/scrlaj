@@ -34,7 +34,7 @@ function unRestore(s) {
   for (const k in S) if (!UNDO_SKIP.has(k) && !(k in s.keys)) delete S[k];
   for (const k in s.keys) S[k] = unClone(s.keys[k]);
   S.items = s.items.map(([it, f]) => { for (const k in f) it[k] = unClone(f[k]); return it; });
-  S.sel = -1;
+  S.sel = -1; itemSel = -1;
 }
 function undo() {
   if (!undoStack.length || busyNow) return;

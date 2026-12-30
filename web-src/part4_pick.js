@@ -13,7 +13,7 @@ function setMode(m) {
 }
 function showIntro(on) { $('#intro').classList.toggle('gone', !on); }
 function freshStart() { // Hale 2026-12-30: moving between collage and slides starts from scratch
-  S.items.forEach(dropItem); S.items = []; S.texts = []; S.sel = -1; S.slideBg = {}; S.bgTarget = null; S.free = null; S.sstyle = 'none'; S.slideSt = {}; S.page = 0;
+  S.items.forEach(dropItem); S.items = []; S.texts = []; S.sel = -1; itemSel = -1; S.slideBg = {}; S.bgTarget = null; S.free = null; S.sstyle = 'none'; S.slideSt = {}; S.page = 0;
   if (typeof setBgImg === 'function' && S.bgImg) setBgImg(null);
   try { refreshCells(); refreshPickBar(); } catch (e) {}
 }

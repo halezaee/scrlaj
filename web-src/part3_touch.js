@@ -44,7 +44,7 @@ function stageDown(e) {
   }
   if (e.target.dataset && e.target.dataset.h && stFreeItem(+e.target.dataset.hi)) { G = { type: 'fres', i: +e.target.dataset.hi, h: e.target.dataset.h, last: toLogical(e.clientX, e.clientY) }; buzz(); return; }
   if (tx) {
-    const i = +tx.dataset.ti; const was = S.sel === i; S.sel = i; drawTexts();
+    const i = +tx.dataset.ti; const was = S.sel === i; S.sel = i; if (itemSel >= 0) { itemSel = -1; drawBoard(); } drawTexts();
     G = { type: 'tmove', i, last: toLogical(e.clientX, e.clientY), start: { x: e.clientX, y: e.clientY }, moved: false, was }; return;
   }
   if (!board.contains(e.target)) { G = S.view.z > 1.01 ? { type: 'vpan', last: { x: e.clientX, y: e.clientY } } : { type: 'none' }; if (S.sel >= 0) { S.sel = -1; drawTexts(); syncTextSheet(); } return; }
@@ -53,7 +53,7 @@ function stageDown(e) {
   const sc = stCorner(e.clientX, e.clientY);
   if (sc >= 0) { const r = S.free.rects[sc]; G = { type: 'presize', i: sc, ar: r.w / r.h }; buzz(); return; }
   const i = itemAt(e.clientX, e.clientY);
-  if (i < 0 && stTileDom.sel != null) { stTileDom.sel = null; drawBoard(); }
+  if (i < 0 && (stTileDom.sel != null || itemSel >= 0)) { stTileDom.sel = null; itemSel = -1; drawBoard(); if (sheetName === 'move') buildSheet(); }
   if (i < 0) { G = S.view.z > 1.01 ? { type: 'vpan', last: { x: e.clientX, y: e.clientY } } : { type: 'none' }; return; }
   G = { type: 'tile', i, start: { x: e.clientX, y: e.clientY }, last: toLogical(e.clientX, e.clientY), moved: false };
   if (stFreeItem(i) && stTileDom.sel !== i) { stTileDom.sel = i; drawBoard(); }
@@ -139,7 +139,8 @@ function stageUp(e) {
   }
   if ((g.type === 'tsize' || g.type === 'tpinch') && S.texts[g.i] && S.texts[g.i].stk && sheetName === 'stickers') buildSheet();
   if (g.type === 'tile' && !g.moved && sheetName === 'swap') swapTap(g.i);
-  else if (g.type === 'tile' && !g.moved && S.sel >= 0) { S.sel = -1; drawTexts(); syncTextSheet(); }
+  else if (g.type === 'tile' && !g.moved) { // tap a photo: select it for Delete / Move (Hale 2026-12-31)
+    const had = S.sel >= 0; S.sel = -1; if (had) drawTexts(); itemSel = -2; setItemSel(g.i); syncTextSheet(); }
   if (g.type === 'div' || g.type === 'tile' || g.type === 'zoom' || g.type === 'presize' || g.type === 'fres' || g.type === 'fpinch') invalidateSample();
 }
 // Swap tool (Hale 2026-12-04): tap one tile, then tap the target. The frames stay exactly as they are;
@@ -155,7 +156,7 @@ function swapTap(i) {
   if (!canSwap(swapPick, i)) { note(S.items[swapPick].kind === 'vid' ? 'Videos swap only with videos' : 'Photos swap only with photos'); return; }
   swapItems(swapPick, i); buzz(); swapPick = -1; swapLook(); syncSwapSheet();
 }
-function swapItems(i, j) {
+function swapItems(i, j) { itemSel = -1;
   const a = S.items[i]; S.items[i] = S.items[j]; S.items[j] = a;
   // slides: a photo<->video swap re-plans the slides (a video always fills one slide); otherwise frames stay
   if (S.mode === 'slides' && a.kind !== S.items[i].kind) buildTree();

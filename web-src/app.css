@@ -490,3 +490,10 @@ body.m-slides .tool[data-t=styles]{display:flex!important}
 .layers .ly button{background:#F3F3F3!important;color:#1A1A1A!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)!important;display:flex;align-items:center;justify-content:center}
 .layers .ly button:active{background:var(--accent)!important}
 .layers .ly button:disabled{opacity:.3!important}
+
+/* Delete left of Shuffle in every mode; selected photo outline (Hale 2026-12-31) */
+#shufRow{position:relative!important;justify-content:center!important}
+#stkDel{display:flex!important;position:absolute;left:14px;top:50%;transform:translateY(-50%)}
+body.m-sticker #shufRow{min-height:52px}
+#stkDel.nosel{opacity:.35}
+#board .tile.isel::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--accent);border-radius:inherit;pointer-events:none;z-index:6}

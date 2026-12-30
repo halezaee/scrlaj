@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="sj-build" content="1798646147">
+<meta name="sj-build" content="1798647649">
 <meta name="sj-native" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="author" content="Hale Irwin">
@@ -541,6 +541,13 @@ body.m-slides .tool[data-t=styles]{display:flex!important}
 .layers .ly button:active{background:var(--accent)!important}
 .layers .ly button:disabled{opacity:.3!important}
 
+/* Delete left of Shuffle in every mode; selected photo outline (Hale 2026-12-31) */
+#shufRow{position:relative!important;justify-content:center!important}
+#stkDel{display:flex!important;position:absolute;left:14px;top:50%;transform:translateY(-50%)}
+body.m-sticker #shufRow{min-height:52px}
+#stkDel.nosel{opacity:.35}
+#board .tile.isel::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--accent);border-radius:inherit;pointer-events:none;z-index:6}
+
 </style>
 </head>
 <body class="m-collage">
@@ -599,7 +606,7 @@ body.m-slides .tool[data-t=styles]{display:flex!important}
     <button id="saveBtn" class="pill">Save</button>
   </header>
   <div id="stage"><div id="pager"><button id="pgPrev" aria-label="Previous slide">‹</button><span id="pgNum">1 / 3</span><button id="pgNext" aria-label="Next slide">›</button><button id="pgAll">See all</button></div><button id="unzoom">Reset zoom</button><div id="tip">Use Swap to switch two photos · drag a line to resize<br>Drag to move inside a tile · pinch to zoom</div></div>
-  <div id="shufRow"><button class="round" id="stkDel" aria-label="Delete text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/></svg></button><button id="shuffleBtn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M19.28 4.72a.75.75 0 1 0-1.06 1.06L19.44 7h-.19c-3.92 0-6.42 2.3-8.7 4.39l-.06.06C8.15 13.6 6.04 15.5 2.75 15.5a.75.75 0 0 0 0 1.5c3.92 0 6.42-2.3 8.7-4.39l.06-.06c2.34-2.15 4.45-4.05 7.74-4.05h.19l-1.22 1.22a.75.75 0 1 0 1.06 1.06l2.5-2.5a.75.75 0 0 0 0-1.06zM2.75 7c3.25 0 5.52 1.58 7.5 3.31l-.3.28-.13.12-.68.62C7.28 9.73 5.4 8.5 2.75 8.5a.75.75 0 1 1 0-1.5m16.5 10c-3.25 0-5.52-1.58-7.5-3.31l.3-.28.13-.12.68-.62c1.86 1.6 3.74 2.83 6.39 2.83h.19l-1.22-1.22a.75.75 0 0 1 1.06-1.06l2.5 2.5a.75.75 0 0 1 0 1.06l-2.5 2.5a.75.75 0 1 1-1.06-1.06L19.44 17z"/></svg><span>Shuffle</span></button></div>
+  <div id="shufRow"><button class="round" id="stkDel" aria-label="Delete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5.5M14 11v5.5"/></svg></button><button id="shuffleBtn"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M19.28 4.72a.75.75 0 1 0-1.06 1.06L19.44 7h-.19c-3.92 0-6.42 2.3-8.7 4.39l-.06.06C8.15 13.6 6.04 15.5 2.75 15.5a.75.75 0 0 0 0 1.5c3.92 0 6.42-2.3 8.7-4.39l.06-.06c2.34-2.15 4.45-4.05 7.74-4.05h.19l-1.22 1.22a.75.75 0 1 0 1.06 1.06l2.5-2.5a.75.75 0 0 0 0-1.06zM2.75 7c3.25 0 5.52 1.58 7.5 3.31l-.3.28-.13.12-.68.62C7.28 9.73 5.4 8.5 2.75 8.5a.75.75 0 1 1 0-1.5m16.5 10c-3.25 0-5.52-1.58-7.5-3.31l.3-.28.13-.12.68-.62c1.86 1.6 3.74 2.83 6.39 2.83h.19l-1.22-1.22a.75.75 0 0 1 1.06-1.06l2.5 2.5a.75.75 0 0 1 0 1.06l-2.5 2.5a.75.75 0 1 1-1.06-1.06L19.44 17z"/></svg><span>Shuffle</span></button></div>
   <div id="dock">
     <div id="toolRow">
       <button class="tool" data-t="slides"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M6.75 3A4.75 4.75 0 0 0 2 7.75v7C2 15.99 3 17 4.25 17h.25v-1.5h-.25a.75.75 0 0 1-.75-.75v-7c0-1.8 1.46-3.25 3.25-3.25h10c.41 0 .75.34.75.75v.25H19v-.25C19 4.01 18 3 16.75 3zm1 3.5c-1.24 0-2.25 1-2.25 2.25v9.5c0 1.24 1 2.25 2.25 2.25h12c1.24 0 2.25-1 2.25-2.25v-9.5c0-1.24-1-2.25-2.25-2.25zM7 8.75c0-.41.34-.75.75-.75h12c.41 0 .75.34.75.75v9.5c0 .41-.34.75-.75.75h-12a.75.75 0 0 1-.75-.75z"/></svg></i>Slides</button>
@@ -1630,6 +1637,13 @@ function syncSound(it) {
   refreshPickBar();
 }
 // undo needs removed items intact: hide and pause only (URLs are freed on a fresh start)
+/* the tapped photo or video (Hale 2026-12-31): Delete and Move work on it, in every mode */
+let itemSel = -1;
+function setItemSel(i) { if (itemSel === i) return; itemSel = i; if (i >= 0 && S.sel >= 0) { S.sel = -1; drawTexts(); } drawBoard(); }
+function delItem(i) {
+  const it = S.items[i]; if (!it) return; softDrop(it); S.items.splice(i, 1); itemSel = -1; stTileDom.sel = null;
+  buzz(); buildTree(); drawBoard(); invalidateSample(); try { refreshPickBar(); refreshCells(); } catch (e) {}
+}
 function softDrop(it) { try { if (it.kind === 'vid') it.media.pause(); } catch (e) {} if (it.tile && it.tile.parentNode) it.tile.remove(); }
 function dropItem(it) {
   try { if (it.kind === 'vid') { it.media.pause(); it.media.removeAttribute('src'); it.media.load(); } } catch (e) {}
@@ -1724,7 +1738,7 @@ function drawBoard() {
   const prev = drawBoard.anim ? new Map(S.items.filter(it => it.tile.parentNode === board).map(it => [it.tile, [it.tile.offsetLeft, it.tile.offsetTop, it.tile.offsetWidth, it.tile.offsetHeight]])) : null;
   S.items.forEach((it, i) => {
     const r = rects[i]; const t = it.tile; if (!r) { if (t.parentNode) t.remove(); return; }
-    keep.add(t); if (t.parentNode !== board) board.insertBefore(t, $('#guides'));
+    keep.add(t); if (t.parentNode !== board) board.insertBefore(t, $('#guides')); t.classList.toggle('isel', onEdit && i === itemSel && S.sel < 0);
     t.style.left = r.x * K + 'px'; t.style.top = r.y * K + 'px'; t.style.width = r.w * K + 'px'; t.style.height = r.h * K + 'px';
     t.style.borderRadius = Math.min(S.radius, r.w / 2, r.h / 2) * K + 'px';
     t.classList.toggle('tiny', r.w * K < 70 || r.h * K < 70);
@@ -1822,7 +1836,7 @@ function styleTextEl(e, t, px) {
 let txDraft = false, txRaf = 0, txIdle = 0;
 function txLookKey(t, d) { if (t.stk) return ['stk', t.stk, t.size, K].join('|'); const w = t.warp || {}; return [t.text, t.font, t.color, t.style, boxColorOf(t), t.size, K, d, w.s, w.b, w.h, w.v, txDraft && hasWarp(t) ? 'draft' : ''].join('|'); }
 function drawTexts() {
-  const kd = $('#stkDel'); if (kd) kd.classList.toggle('nosel', !(S.sel >= 0 && S.texts[S.sel]));
+  const kd = $('#stkDel'); if (kd) kd.classList.toggle('nosel', !(S.sel >= 0 && S.texts[S.sel]) && !S.items[itemSel]);
   const { W, H } = canvasSize(); const d = Math.min(window.devicePixelRatio || 1, 3);
   const old = board.querySelectorAll('.tx'); const pool = new Map(); old.forEach(e => { if (e._t) pool.set(e._t, e); else e.remove(); });
   const list = [];
@@ -1903,7 +1917,7 @@ function stageDown(e) {
   }
   if (e.target.dataset && e.target.dataset.h && stFreeItem(+e.target.dataset.hi)) { G = { type: 'fres', i: +e.target.dataset.hi, h: e.target.dataset.h, last: toLogical(e.clientX, e.clientY) }; buzz(); return; }
   if (tx) {
-    const i = +tx.dataset.ti; const was = S.sel === i; S.sel = i; drawTexts();
+    const i = +tx.dataset.ti; const was = S.sel === i; S.sel = i; if (itemSel >= 0) { itemSel = -1; drawBoard(); } drawTexts();
     G = { type: 'tmove', i, last: toLogical(e.clientX, e.clientY), start: { x: e.clientX, y: e.clientY }, moved: false, was }; return;
   }
   if (!board.contains(e.target)) { G = S.view.z > 1.01 ? { type: 'vpan', last: { x: e.clientX, y: e.clientY } } : { type: 'none' }; if (S.sel >= 0) { S.sel = -1; drawTexts(); syncTextSheet(); } return; }
@@ -1912,7 +1926,7 @@ function stageDown(e) {
   const sc = stCorner(e.clientX, e.clientY);
   if (sc >= 0) { const r = S.free.rects[sc]; G = { type: 'presize', i: sc, ar: r.w / r.h }; buzz(); return; }
   const i = itemAt(e.clientX, e.clientY);
-  if (i < 0 && stTileDom.sel != null) { stTileDom.sel = null; drawBoard(); }
+  if (i < 0 && (stTileDom.sel != null || itemSel >= 0)) { stTileDom.sel = null; itemSel = -1; drawBoard(); if (sheetName === 'move') buildSheet(); }
   if (i < 0) { G = S.view.z > 1.01 ? { type: 'vpan', last: { x: e.clientX, y: e.clientY } } : { type: 'none' }; return; }
   G = { type: 'tile', i, start: { x: e.clientX, y: e.clientY }, last: toLogical(e.clientX, e.clientY), moved: false };
   if (stFreeItem(i) && stTileDom.sel !== i) { stTileDom.sel = i; drawBoard(); }
@@ -1998,7 +2012,8 @@ function stageUp(e) {
   }
   if ((g.type === 'tsize' || g.type === 'tpinch') && S.texts[g.i] && S.texts[g.i].stk && sheetName === 'stickers') buildSheet();
   if (g.type === 'tile' && !g.moved && sheetName === 'swap') swapTap(g.i);
-  else if (g.type === 'tile' && !g.moved && S.sel >= 0) { S.sel = -1; drawTexts(); syncTextSheet(); }
+  else if (g.type === 'tile' && !g.moved) { // tap a photo: select it for Delete / Move (Hale 2026-12-31)
+    const had = S.sel >= 0; S.sel = -1; if (had) drawTexts(); itemSel = -2; setItemSel(g.i); syncTextSheet(); }
   if (g.type === 'div' || g.type === 'tile' || g.type === 'zoom' || g.type === 'presize' || g.type === 'fres' || g.type === 'fpinch') invalidateSample();
 }
 // Swap tool (Hale 2026-12-04): tap one tile, then tap the target. The frames stay exactly as they are;
@@ -2014,7 +2029,7 @@ function swapTap(i) {
   if (!canSwap(swapPick, i)) { note(S.items[swapPick].kind === 'vid' ? 'Videos swap only with videos' : 'Photos swap only with photos'); return; }
   swapItems(swapPick, i); buzz(); swapPick = -1; swapLook(); syncSwapSheet();
 }
-function swapItems(i, j) {
+function swapItems(i, j) { itemSel = -1;
   const a = S.items[i]; S.items[i] = S.items[j]; S.items[j] = a;
   // slides: a photo<->video swap re-plans the slides (a video always fills one slide); otherwise frames stay
   if (S.mode === 'slides' && a.kind !== S.items[i].kind) buildTree();
@@ -2043,7 +2058,7 @@ function setMode(m) {
 }
 function showIntro(on) { $('#intro').classList.toggle('gone', !on); }
 function freshStart() { // Hale 2026-12-30: moving between collage and slides starts from scratch
-  S.items.forEach(dropItem); S.items = []; S.texts = []; S.sel = -1; S.slideBg = {}; S.bgTarget = null; S.free = null; S.sstyle = 'none'; S.slideSt = {}; S.page = 0;
+  S.items.forEach(dropItem); S.items = []; S.texts = []; S.sel = -1; itemSel = -1; S.slideBg = {}; S.bgTarget = null; S.free = null; S.sstyle = 'none'; S.slideSt = {}; S.page = 0;
   if (typeof setBgImg === 'function' && S.bgImg) setBgImg(null);
   try { refreshCells(); refreshPickBar(); } catch (e) {}
 }
@@ -2281,13 +2296,15 @@ function goEdit() {
 }
 function tipOn() { const t = $('#tip'); return !!t && !t.classList.contains('gone'); }
 // text sticker: delete the selected text only (Hale 2026-12-08; same spot as the collage's start-over button)
+// Delete (Hale 2026-12-31): left of Shuffle in every mode; removes the selected text, sticker, photo or video
 $('#stkDel').onclick = () => {
-  if (!(S.sel >= 0 && S.texts[S.sel])) { note(S.texts.length ? 'Tap a text first, then delete' : 'No text yet'); return; }
-  S.texts.splice(S.sel, 1); S.sel = -1; note('Text deleted'); buzz(); drawTexts(); if (sheetName) buildSheet();
+  if (S.sel >= 0 && S.texts[S.sel]) { const k = S.texts[S.sel].stk ? 'Sticker' : 'Text'; S.texts.splice(S.sel, 1); S.sel = -1; note(k + ' deleted'); buzz(); drawTexts(); if (sheetName) buildSheet(); return; }
+  if (S.items[itemSel]) { const v = S.items[itemSel].kind === 'vid'; delItem(itemSel); note(v ? 'Video removed' : 'Photo removed'); if (sheetName) buildSheet(); return; }
+  note(S.mode === 'sticker' ? (S.texts.length ? 'Tap a text or sticker first' : 'Nothing to delete yet') : 'Tap a photo, text or sticker first');
 };
 function goPick() {
   if (S.mode === 'sticker' || S.mode === 'slides') showIntro(true); // sticker and slides have no picking page: back goes to the start screen
-  closeSheet(); onEdit = false; S.sel = -1; $('#pick').classList.remove('behind'); $('#edit').classList.add('away');
+  closeSheet(); onEdit = false; S.sel = -1; itemSel = -1; $('#pick').classList.remove('behind'); $('#edit').classList.add('away');
   if (S.mode === 'sticker' || S.mode === 'slides') { drawBoard(); return; }
   drawBoard(); setTimeout(drawBoard, 320);
 }
@@ -2309,7 +2326,7 @@ function askSave() { if (busyNow) return; if (S.mode === 'sticker') { saveSticke
 function openSheet(name) {
   if (sheetName === 'swap' && name !== 'swap') swapEnd();
   sheetName = name; const dock = $('#dock'); dock.classList.add('open'); dock.classList.toggle('tall', name === 'text' || name === 'stickers');
-  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', move: 'Move text', styles: 'Styles', warp: 'Warp', layers: 'Layers', sound: 'Sound', quality: 'Save quality', swap: 'Swap', stickers: 'Stickers' };
+  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', move: 'Move', styles: 'Styles', warp: 'Warp', layers: 'Layers', sound: 'Sound', quality: 'Save quality', swap: 'Swap', stickers: 'Stickers' };
   $('#sheetTitle').textContent = (name === 'styles' && S.mode === 'slides') ? 'Background' : (titles[name] || '');
   const q = name === 'quality'; $('#sheetDone').textContent = q ? 'Proceed' : 'Done'; $('#sheetCancel').style.display = q ? 'block' : 'none';
   buildSheet(); drawBoard(); setTimeout(drawBoard, 270);
@@ -2371,6 +2388,7 @@ const LAYOUT_ICONS = {
   even: '<svg viewBox="0 0 52 52" fill="currentColor"><rect x="4" y="4" width="20" height="20" rx="3"/><rect x="28" y="4" width="20" height="20" rx="3"/><rect x="4" y="28" width="20" height="20" rx="3"/><rect x="28" y="28" width="20" height="20" rx="3"/></svg>',
   straight: '<svg viewBox="0 0 52 52" fill="currentColor"><rect x="4" y="4" width="26" height="20" rx="3"/><rect x="33" y="4" width="15" height="20" rx="3"/><rect x="4" y="28" width="13" height="20" rx="3"/><rect x="20" y="28" width="28" height="20" rx="3"/></svg>'
 };
+function rotSlider(val, fn) { const l = slider('Rotate', 0, 360, Math.round(val), v => { for (const q of [0, 90, 180, 270, 360]) if (Math.abs(v - q) <= 3) v = q; fn(v % 360); }); return l; }
 function bgBlurRow(B) { // blur for background pictures (Hale 2026-12-30)
   const has = S.bgImg || (S.mode === 'slides' && S.slideBg && Object.values(S.slideBg).some(v => v && v.img)); if (!has) return;
   let raf = 0; B.appendChild(slider('Blur', 0, 30, +S.bgBlur || 0, v => { S.bgBlur = v; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { invalidateSample(); drawBoard(); }); }));
@@ -2468,8 +2486,6 @@ const SHEETS = {
   stickers(B) { // Hale 2026-12-30
     const t = curSticker();
     if (t) {
-      B.appendChild(slider('Size', 64, 2400, stkPx(t), v => { const x = curSticker(); if (!x) return; x.size = stkFromPx(x, v); liveTexts(false); }));
-      B.appendChild(slider('Rotate', 0, 360, Math.round(((t.rot || 0) % 360 + 360) % 360), v => { const x = curSticker(); if (!x) return; for (const q of [0, 90, 180, 270, 360]) if (Math.abs(v - q) <= 3) v = q; x.rot = v % 360; liveTexts(false); }));
       const q = mk('div', 'qline');
       const cp = mk('button', 'pill soft', 'Duplicate'); cp.onclick = () => { const c = JSON.parse(JSON.stringify(t)); c.x = clamp(c.x + 0.03, 0, 1); c.y = clamp(c.y + 0.03, 0, 1); S.texts.push(c); S.sel = S.texts.length - 1; buzz(); drawTexts(); buildSheet(); };
       const del = mk('button', 'pill danger', 'Delete'); del.onclick = () => { S.texts.splice(S.sel, 1); S.sel = -1; buzz(); drawTexts(); buildSheet(); };
@@ -2513,16 +2529,40 @@ const SHEETS = {
       group('Layouts', SSTYLES.filter(keep), stIcon); group('Window', WSTYLES.filter(keep), stFxIcon); group('Collage looks', CSTYLES.filter(c => c[0] !== 'none' && keep(c)), stFxIcon); }
     const n = mk('div', 'hint2'); n.textContent = stOn() ? 'Tap a photo, then drag it to move. Pull any dot to stretch it. Pinch with two fingers to resize and turn it.' : 'Pick a style. Its words are normal texts you can change.'; B.appendChild(n);
   },
-  move(B) { // Hale 2026-12-09: sliders to place the chosen text exactly
-    if (S.sel < 0 && S.texts.length) { S.sel = S.texts.length - 1; drawTexts(); }
-    const t = curText();
-    if (!t) { const n = mk('div', 'hint2'); n.textContent = 'Add a text first, then tap it to move it.'; B.appendChild(n); return; }
+  move(B) { // Hale 2026-12-09 texts; 2026-12-31 every element: texts, stickers, photos, videos
+    if (S.sel < 0 && !S.items[itemSel] && S.texts.length) { S.sel = S.texts.length - 1; drawTexts(); }
     const snap = v => Math.abs(v - 500) <= 8 ? 500 : v;
-    const sl = (name, k) => { const l = slider(name, 0, 1000, Math.round(t[k] * 1000), v => { const x = curText(); if (!x) return; x[k] = snap(v) / 1000; liveTexts(false); }); l.querySelector('input').addEventListener('change', e => { e.target.value = snap(+e.target.value); const x = curText(); if (x) refreshAuto(x); }); return l; };
-    B.appendChild(sl('Horizontal', 'x'));
-    B.appendChild(sl('Vertical', 'y'));
-    const d = mk('div', 'qline'); const c = mk('button', 'pill soft', 'Centre it'); c.onclick = () => { const x = curText(); if (!x) return; x.x = 0.5; x.y = 0.5; refreshAuto(x); buzz(); drawTexts(); buildSheet(); }; d.appendChild(c); B.appendChild(d);
-    const n = mk('div', 'hint2'); n.textContent = 'Tap another text on the board to move that one.'; B.appendChild(n);
+    const t = S.sel >= 0 ? S.texts[S.sel] : null;
+    if (t) {
+      const cur = () => S.sel >= 0 ? S.texts[S.sel] : null;
+      const sl = (name, k) => { const l = slider(name, 0, 1000, Math.round(t[k] * 1000), v => { const x = cur(); if (!x) return; x[k] = snap(v) / 1000; liveTexts(false); }); l.querySelector('input').addEventListener('change', e => { e.target.value = snap(+e.target.value); const x = cur(); if (x && !x.stk) refreshAuto(x); drawTexts(); }); return l; };
+      B.appendChild(lbl(t.stk ? 'Sticker' : 'Text'));
+      B.appendChild(sl('Horizontal', 'x')); B.appendChild(sl('Vertical', 'y'));
+      // size + rotate live in Move now (Hale 2026-12-31)
+      if (t.stk) B.appendChild(slider('Size', 64, 2400, stkPx(t), v => { const x = cur(); if (!x) return; x.size = stkFromPx(x, v); liveTexts(false); }));
+      else B.appendChild(slider('Size', 2, 45, Math.round(t.size), v => { const x = cur(); if (!x) return; x.size = v; TDEF.size = v; liveTexts(false); }));
+      B.appendChild(rotSlider(((t.rot || 0) % 360 + 360) % 360, v => { const x = cur(); if (!x) return; x.rot = v; liveTexts(false); }));
+      const d = mk('div', 'qline'); const c = mk('button', 'pill soft', 'Centre it'); c.onclick = () => { const x = cur(); if (!x) return; x.x = 0.5; x.y = 0.5; if (!x.stk) refreshAuto(x); buzz(); drawTexts(); buildSheet(); }; d.appendChild(c); B.appendChild(d);
+    } else if (S.items[itemSel]) {
+      const i = itemSel, it = S.items[i]; const free = stFreeItem(i) && S.free && S.free.rects[i];
+      B.appendChild(lbl(it.kind === 'vid' ? 'Video' : 'Photo'));
+      if (free) { // free styles: move the photo itself
+        const { W, H } = canvasSize(); const r = S.free.rects[i];
+        const mx = Math.max(1, W - r.w), my = Math.max(1, H - r.h);
+        B.appendChild(slider('Horizontal', 0, 1000, Math.round(clamp(r.x / mx, 0, 1) * 1000), v => { const q = S.free && S.free.rects[i]; if (!q) return; q.x = snap(v) / 1000 * mx; drawBoard(); }));
+        B.appendChild(slider('Vertical', 0, 1000, Math.round(clamp(r.y / my, 0, 1) * 1000), v => { const q = S.free && S.free.rects[i]; if (!q) return; q.y = snap(v) / 1000 * my; drawBoard(); }));
+        const W0 = Math.round(r.w); B.appendChild(slider('Size', 60, Math.round(Math.max(W, H) * 1.4), W0, v => { const q = S.free && S.free.rects[i]; if (!q) return; const cx = q.x + q.w / 2, cy = q.y + q.h / 2, k = v / q.w; q.w = v; q.h *= k; q.x = cx - q.w / 2; q.y = cy - q.h / 2; drawBoard(); }));
+        if (it.kind !== 'vid') B.appendChild(rotSlider((((r.fx && r.fx.rot) || 0) % 360 + 360) % 360, v => { const q = S.free && S.free.rects[i]; if (!q) return; q.fx = q.fx || {}; q.fx.rot = v; drawBoard(); }));
+        const d = mk('div', 'qline'); const c = mk('button', 'pill soft', 'Centre it'); c.onclick = () => { const q = S.free && S.free.rects[i]; if (!q) return; q.x = mx / 2; q.y = my / 2; buzz(); drawBoard(); buildSheet(); }; d.appendChild(c); B.appendChild(d);
+      } else { // frames are fixed: move the picture inside its frame
+        const cs = (name, k) => slider(name, 0, 1000, Math.round((it.crop[k] + 1) * 500), v => { const x = S.items[i]; if (!x) return; x.crop[k] = snap(v) / 500 - 1; drawBoard(); invalidateSample(); });
+        B.appendChild(cs('Horizontal', 'x')); B.appendChild(cs('Vertical', 'y'));
+        B.appendChild(slider('Zoom', 100, 600, Math.round(it.crop.z * 100), v => { const x = S.items[i]; if (!x) return; x.crop.z = v / 100; drawBoard(); invalidateSample(); }));
+        const d = mk('div', 'qline'); const c = mk('button', 'pill soft', 'Centre it'); c.onclick = () => { const x = S.items[i]; if (!x) return; x.crop.x = 0; x.crop.y = 0; buzz(); drawBoard(); buildSheet(); }; d.appendChild(c); B.appendChild(d);
+        const n0 = mk('div', 'hint2'); n0.textContent = 'In this layout the frames stay put, so the picture moves and zooms inside its frame. Pick a style for photos you can resize and turn.'; B.appendChild(n0);
+      }
+    } else { const n = mk('div', 'hint2'); n.textContent = S.mode === 'sticker' ? 'Add a text or sticker first, then tap it to move it.' : 'Tap a photo, text or sticker to move it.'; B.appendChild(n); return; }
+    const n = mk('div', 'hint2'); n.textContent = 'Tap another photo, text or sticker on the board to move that one.'; B.appendChild(n);
   },
   warp(B) {
     if (S.sel < 0 && S.texts.length) { S.sel = S.texts.length - 1; drawTexts(); }
@@ -2643,8 +2683,6 @@ function buildTextSheet(B) {
     });
     B.appendChild(g2);
   }
-  B.appendChild(slider('Size', 2, 45, Math.round(src.size), v => setT('size', v)));
-  if (t) B.appendChild(slider('Rotate', 0, 360, Math.round(t.rot || 0), v => { const x = curText(); if (!x) return; for (const q of [0, 90, 180, 270, 360]) if (Math.abs(v - q) <= 3) v = q; x.rot = v % 360; liveTexts(false); }));
   if (t) { const d = mk('div', 'qline'); const del = mk('button', 'pill danger', 'Delete this text'); del.onclick = () => { S.texts.splice(S.sel, 1); S.sel = -1; drawTexts(); buildSheet(); }; d.appendChild(del); B.appendChild(d); }
   else { const n = mk('div', 'hint2'); n.textContent = 'Tip: drag text anywhere (even across slides). Pull the corner dot or pinch to resize. Tap a text twice to edit it.'; B.appendChild(n); }
   if (!t && !S.texts.length) { const x = $('#sheetBody textarea'); if (x && sheetName === 'text') try { x.focus({ preventScroll: true }); } catch (e) { x.focus(); } }
@@ -3658,7 +3696,7 @@ function unRestore(s) {
   for (const k in S) if (!UNDO_SKIP.has(k) && !(k in s.keys)) delete S[k];
   for (const k in s.keys) S[k] = unClone(s.keys[k]);
   S.items = s.items.map(([it, f]) => { for (const k in f) it[k] = unClone(f[k]); return it; });
-  S.sel = -1;
+  S.sel = -1; itemSel = -1;
 }
 function undo() {
   if (!undoStack.length || busyNow) return;
