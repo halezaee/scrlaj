@@ -11,10 +11,10 @@ var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'A
 var CAPTIONS = ['Eat more good food', 'Read more books', 'See the sea more', 'Call home more', 'Dance more', 'Sleep early (maybe)', 'Walk more', 'Laugh more'];
 function stOn() {
   if (!SST) return false; const d = SST[S.sstyle];
-  if (S.mode === 'slides') return !!(d || stHasOv()) && !!(S.tree && S.tree.root);
+  if (S.mode === 'slides') return S.items.length > 0 && !!(S.tree && S.tree.root); // slides always place photos freely (2026-12-30)
   return S.mode === 'collage' && !!d && !!d.c && S.items.length > 0;
 }
-function stSig() { return [S.mode, S.sstyle, JSON.stringify(S.slideSt || {}), S.seed, S.shape, S.ratio, S.slides, S.items.map(it => it.kind[0]).join(''), (S.tree && S.tree.sl || []).join(',')].join('|'); }
+function stSig() { return [S.gap, S.items.map(it => it.uid + ':' + (it.slide || 0)).join(','), S.mode, S.sstyle, JSON.stringify(S.slideSt || {}), S.seed, S.shape, S.ratio, S.slides, S.items.map(it => it.kind[0]).join(''), (S.tree && S.tree.sl || []).join(',')].join('|'); }
 function stLeaves(n, out) {
   if (!n) return out; if (n.i !== undefined) out.push(n.i);
   if (n.k) n.k.forEach(k => stLeaves(k, out));
@@ -87,7 +87,7 @@ var STPLACE = {
     if (first) { const c = cells[0]; F.texts.push({ text: String(new Date().getFullYear()).split('').join(' '), x: c.x + c.w / 2, y: H * 0.86, font: 'type', color: '#7B1E2B', size: 5.2, style: 'box', boxColor: '#FFFFFF' }); }
   }
 };
-function stSlideSt(gs) { const v = S.slideSt && S.slideSt[gs]; return v || S.sstyle || 'none'; }
+function stSlideSt(gs) { if (S.mode === 'slides') return 'none'; const v = S.slideSt && S.slideSt[gs]; return v || S.sstyle || 'none'; }
 function stHasOv() { return !!(S.slideSt && Object.keys(S.slideSt).length); }
 // runs a placer; collage placers work from 0, so their output is moved over by X
 function stPlace(st, L, X, Wr, H, R, F, first, span) {
@@ -106,7 +106,7 @@ function stPlaceNone(L, X, Wr, H, R, F) { // the classic seamless look, but just
 }
 function stLayout() {
   if (S.free && S.free.sig === stSig()) return S.free;
-  const { H } = canvasSize(); const R = rng(S.seed * 31 + 7);
+  const old = S.free; const { H } = canvasSize(); const R = rng(S.seed * 31 + 7);
   const F = { sig: stSig(), rects: [], reg: [], lab: [], texts: [], deco: [], sty: [], regions: [], cap: 0, mon: 0, ar: i => (S.items[i] || {}).ar || 1 };
   if (S.mode === 'collage') { const { W } = canvasSize(); const L = S.items.map((_, i) => i); stPlace(S.sstyle, L, 0, W, H, R, F, true, W / LOGICAL); L.forEach(i => { F.reg[i] = { X: 0, W }; F.sty[i] = S.sstyle; }); F.regions.push({ X: 0, W, st: S.sstyle }); S.free = F; return F; }
   let s0 = 0, first = true;
@@ -117,9 +117,9 @@ function stLayout() {
     const sts = []; for (let s = 0; s < span; s++) sts.push(stSlideSt(g0 + s));
     const ov = sts.some((st, s) => S.slideSt && S.slideSt[g0 + s]);
     const uni = sts.every(st => st === sts[0]) && !ov;
-    L.forEach(i => F.reg[i] = { X, W: Wr }); // photos may stretch over any slide of their own run, never over a video slide
+    L.forEach(i => F.reg[i] = { X: 0, W: S.slides * LOGICAL }); // photos may stretch over any slide (2026-12-30)
     if (uni) {
-      const st = sts[0]; if (st === 'none') return; // untouched: the seamless layout stays
+      const st = sts[0]; if (st === 'none') { stPlace('none', L, X, Wr, H, R, F, first, span); first = false; return; }
       F.regions.push({ X, W: Wr, st }); L.forEach(i => F.sty[i] = st);
       if (STPLACE[st].whole && !(SST[st] && SST[st].c)) { stPlace(st, L, X, Wr, H, R, F, first, span); first = false; return; }
       let k = 0; // each slide of the run gets its own share of the photos, in pick order
@@ -133,6 +133,12 @@ function stLayout() {
       F.regions.push({ X: X + s * LOGICAL, W: LOGICAL, st, own: true }); part.forEach(i => F.sty[i] = st);
       if (part.length) stPlace(st, part, X + s * LOGICAL, LOGICAL, H, R, F, true, 1);
     }
+  });
+  // keep what the user moved or stretched on slides whose photos did not change (2026-12-30)
+  const skey = k => S.items.filter(it => (it.slide || 0) === k).map(it => it.uid).join(',');
+  F.its = S.items.slice(); F.seed = S.seed; F.gap = S.gap; F.shape = S.shape; F.skey = []; for (let k = 0; k < S.slides; k++) F.skey[k] = skey(k);
+  if (old && old.its && old.seed === S.seed && old.gap === S.gap && old.shape === S.shape) S.items.forEach((it, i) => {
+    const oi = old.its.indexOf(it), k = it.slide || 0; if (oi >= 0 && old.rects[oi] && F.rects[i] && old.skey && old.skey[k] === F.skey[k]) F.rects[i] = old.rects[oi];
   });
   S.free = F; return F;
 }
@@ -173,7 +179,7 @@ function stBack(x, rects, e, ox, vw, W, H) {
   S.free.regions.forEach(g => {
     if (g.X + g.W < ox || g.X > ox + vw) return;
     x.save(); x.beginPath(); x.rect((g.X - ox) * e, 0, g.W * e, H * e); x.clip();
-    if (g.own && !S.bgImg) { x.fillStyle = S.bg; x.fillRect((g.X - ox) * e, 0, g.W * e, H * e); }
+    if (g.own && !S.bgImg) { x.fillStyle = S.bg; x.fillRect((g.X - ox) * e, 0, g.W * e, H * e); slBgPaint(x, e, ox, W, H); }
     stBackOne(x, g.st, e, ox, vw, W, H); x.restore();
   });
   if (S.free.lab.length) {
@@ -460,6 +466,21 @@ function drawBgImg(x, e, ox, W, H) {
   try { x.drawImage(b.img, ((W - w) / 2 - ox) * e, (H - h) / 2 * e, w * e, h * e); } catch (er) { hlog('bg picture ' + er); }
 }
 document.addEventListener('DOMContentLoaded', () => {});
+/* ---------- each slide has its own background (Hale 2026-12-30): S.slideBg[k] = { c, img, url } ---------- */
+function slBgOn() { return S.mode === 'slides' && S.slideBg && Object.keys(S.slideBg).some(k => +k < S.slides); }
+function slBgOf(k) { return (S.slideBg && S.slideBg[k]) || {}; }
+function slBgSet(k, v) { S.slideBg = S.slideBg || {}; const o = S.slideBg[k]; if (o && o.url && (!v || v.url !== o.url)) try { URL.revokeObjectURL(o.url); } catch (e) {} if (v) S.slideBg[k] = v; else delete S.slideBg[k]; invalidateSample(); drawBoard(); }
+function slBgPaint(x, e, ox, W, H) {
+  if (!slBgOn()) return; const sw = W / S.slides;
+  for (let k = 0; k < S.slides; k++) {
+    const b = slBgOf(k), X = k * sw; if (X + sw < ox) continue;
+    x.save(); x.beginPath(); x.rect((X - ox) * e, 0, sw * e, H * e); x.clip();
+    x.fillStyle = b.c || S.bg; x.fillRect((X - ox) * e, 0, sw * e, H * e);
+    if (b.img && b.img.naturalWidth) { const ar = b.img.naturalWidth / b.img.naturalHeight; let w = sw, h = sw / ar; if (h < H) { h = H; w = H * ar; }
+      try { x.drawImage(b.img, (X + (sw - w) / 2 - ox) * e, (H - h) / 2 * e, w * e, h * e); } catch (er) { hlog('slide bg ' + er); } }
+    x.restore();
+  }
+}
 (function () {
   const inp = document.getElementById('bgPick'); if (!inp) return;
   inp.addEventListener('change', async e => {
@@ -471,7 +492,8 @@ document.addEventListener('DOMContentLoaded', () => {});
       const s = Math.min(1, 4000 / Math.max(w, h)); let url = src;
       if (s < 0.98) { const c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
         const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); c.width = c.height = 1; if (blob) { url = URL.createObjectURL(blob); URL.revokeObjectURL(src); } }
-      const img = await loadImage(url); if (!S.gap && !stOn()) S.gap = 24; setBgImg({ img, url }); buzz();
+      const img = await loadImage(url); if (!S.gap && !stOn()) S.gap = 24;
+      if (S.mode === 'slides') { const k = clamp(S.bgTarget || 0, 0, S.slides - 1); slBgSet(k, Object.assign({}, slBgOf(k), { img, url })); } else setBgImg({ img, url }); buzz();
       if (typeof buildSheet === 'function' && sheetName === 'bg') buildSheet();
     } catch (er) { hlog('bg pick ' + er); note("Couldn't open that picture"); }
     finally { wait(false); }
@@ -558,7 +580,7 @@ Object.assign(STPLACE, {
 ['crecap', 'cgrec', 'cjour'].forEach(k => STPLACE[k].whole = true);
 
 /* ---------- slides edit: one slide at a time (Hale 2026-12-29) ---------- */
-function pagerOn() { return onEdit && S.mode === 'slides' && S.pager !== false && S.items.length > 0; }
+function pagerOn() { return onEdit && S.mode === 'slides' && S.pager !== false; }
 (function () {
   const go = d => { S.page = clamp((S.page || 0) + d, 0, S.slides - 1); buzz(); fitBoard(); if (sheetName === 'styles') buildSheet(); };
   const p = document.getElementById('pgPrev'); if (!p) return;

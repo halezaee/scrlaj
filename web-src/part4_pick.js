@@ -12,7 +12,12 @@ function setMode(m) {
   buildTree(); drawBoard(); refreshPickBar();
 }
 function showIntro(on) { $('#intro').classList.toggle('gone', !on); }
-$('#introCollage').onclick = () => { setMode('collage'); showIntro(false); startLibrary(); };
+function freshStart() { // Hale 2026-12-30: moving between collage and slides starts from scratch
+  S.items.forEach(dropItem); S.items = []; S.texts = []; S.sel = -1; S.slideBg = {}; S.bgTarget = null; S.free = null; S.sstyle = 'none'; S.slideSt = {}; S.page = 0;
+  if (typeof setBgImg === 'function' && S.bgImg) setBgImg(null);
+  try { refreshCells(); refreshPickBar(); } catch (e) {}
+}
+$('#introCollage').onclick = () => { if (S.mode === 'slides') freshStart(); setMode('collage'); showIntro(false); startLibrary(); };
 // Share the landing page with a short intro (Hale, 2026-12-08). Android needs APK 8.6+ (HOST.share); iPhone/web use the share sheet.
 const SHARE_TXT = 'SCRLAJ: turn your photos and videos into one collage, or seamless swipeable slides. Free for Android and iPhone.\nhttps://halezaee.github.io/scrlaj/home/';
 (() => {
@@ -22,7 +27,10 @@ const SHARE_TXT = 'SCRLAJ: turn your photos and videos into one collage, or seam
   b.onclick = async () => { if (native) { HOST.share(SHARE_TXT); return; } try { await navigator.share({ text: SHARE_TXT }); } catch (e) { } };
 })();
 $('#introSticker').onclick = () => { setMode('sticker'); showIntro(false); goEdit(); if (!S.texts.length) openSheet('text'); };
-$('#introSlides').onclick = () => { setMode('slides'); showIntro(false); startLibrary(); };
+$('#introSlides').onclick = () => { // slides start blank: no picking first, a + on each slide (2026-12-30)
+  const fresh = S.mode !== 'slides'; if (fresh) { freshStart(); setMode('slides'); }
+  showIntro(false); goEdit();
+};
 $('#modeBtn').onclick = () => showIntro(true);
 (() => { const p = $('#placeholder');
   // empty preview (Hale 2026-12-05, option A both modes): collage = ghost layout + "Tap photos below" card (no + so it never looks like a button); slides = ghost carousel
@@ -169,7 +177,9 @@ $('#filePick').addEventListener('change', async e => {
   wait(true, 'Getting your photos ready…', 0);
   for (let n = 0; n < files.length; n++) {
     if (S.items.length >= MAX_ITEMS) { note('You can use up to ' + MAX_ITEMS); break; }
-    try { const it = await fileItem(files[n], picked && picked.length === files.length ? picked[n] : null); if (it) S.items.push(it); }
+    try { const it = await fileItem(files[n], picked && picked.length === files.length ? picked[n] : null);
+      if (it && S.mode === 'slides' && !slPlace(it)) { dropItem(it); note('All 10 slides are full'); }
+      else if (it) S.items.push(it); }
     catch (er) { hlog('file failed ' + files[n].name + ' ' + er); }
     wait(true, null, (n + 1) / files.length);
     if (n % 6 === 5) { buildTree(); drawBoard(); }

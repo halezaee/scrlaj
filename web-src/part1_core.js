@@ -196,6 +196,16 @@ function placeFit(node, x, y, w, h, g, rects) {
   });
 }
 // slides: groups in strict pick order, each video one whole slide
+function slUsed(k) { return S.items.filter(it => (it.slide || 0) === k); }
+function slHasVid(k) { return slUsed(k).some(it => it.kind === 'vid'); }
+function slPlace(it) { // where a newly added item goes; false = no room
+  let k = clamp(S.addTo || 0, 0, S.slides - 1);
+  if (it.kind === 'vid') {
+    if (slUsed(k).length) { k = -1; for (let j = 0; j < S.slides; j++) if (!slUsed(j).length) { k = j; break; } }
+    if (k < 0) { if (S.slides >= 10) return false; S.slides++; k = S.slides - 1; }
+  } else if (slHasVid(k)) { k = -1; for (let j = 0; j < S.slides; j++) if (!slHasVid(j)) { k = j; break; } if (k < 0) { if (S.slides >= 10) return false; S.slides++; k = S.slides - 1; } }
+  it.slide = k; return true;
+}
 function slidePlan() {
   const groups = [];
   S.items.forEach((it, i) => {
@@ -222,14 +232,18 @@ function slidePlan() {
 }
 function buildTree() {
   const R = rng(S.seed); const { W, H } = canvasSize();
-  if (!S.items.length) { S.tree = null; return; }
-  if (S.mode === 'slides') {
-    const plan = slidePlan(); S.slides = plan.slides;
-    const a = ratioOf(S.shape, SHAPES);
-    S.tree = { root: true, sl: plan.groups.map(g => g.span), k: plan.groups.map(g => g.v ? leafOf(g.list[0]) : fitTree(g.list, a * g.span, R)), vid: plan.groups.map(g => g.v) };
-    if (plan.dropped && !buildTree.told) { buildTree.told = 1; note('Slides hold 10 — ' + plan.dropped + ' video(s) left out'); }
+  if (S.mode === 'slides') { // Hale 2026-12-30: slides start blank; each photo or video belongs to the slide it was added on (it.slide)
+    S.slides = clamp(Math.max(S.slides || 3, ...S.items.map(it => (it.slide || 0) + 1)), 2, 10);
+    const a = ratioOf(S.shape, SHAPES), groups = [];
+    for (let k = 0; k < S.slides; k++) {
+      const on = S.items.map((it, i) => (it.slide || 0) === k ? i : -1).filter(i => i >= 0);
+      const v = on.find(i => S.items[i].kind === 'vid');
+      groups.push(v !== undefined ? { v: true, list: [v] } : { v: false, list: on });
+    }
+    S.tree = { root: true, sl: groups.map(() => 1), k: groups.map(g => g.v ? leafOf(g.list[0]) : g.list.length ? fitTree(g.list, a, R) : null), vid: groups.map(g => g.v) };
     return;
   }
+  if (!S.items.length) { S.tree = null; return; }
   S.tree = groupTree(S.items.map((_, i) => i), W / H, R);
 }
 // rects for every item (logical units) and the draggable dividers

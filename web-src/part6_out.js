@@ -61,6 +61,7 @@ function drawTextAt(x, t, fs, cx, cy) {
   return m;
 }
 function drawText(x, t, e, ox, W, H) {
+  if (t.stk) { stkDraw(x, t, e, ox, W, H); return; }
   const fs = t.size * 10 * e; const cx = (t.x * W - ox) * e, cy = t.y * H * e;
   x.save(); if (t.rot) { x.translate(cx, cy); x.rotate(t.rot * Math.PI / 180); x.translate(-cx, -cy); }
   if (hasWarp(t)) { const wp = warpText(t, fs); x.drawImage(wp.c, cx - wp.c.width / 2, cy - wp.c.height / 2); }
@@ -176,7 +177,7 @@ function drawTile(x, it, src, r, e, ox, bare) {
 // sync draw with whatever is on screen (preview, sampling)
 function drawScene(x, o) {
   const { rects, W, H } = layoutRects(); const e = o.e, ox = o.ox || 0; const vw = x.canvas.width / e;
-  x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBgImg(x, e, ox, W, H); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
+  x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBgImg(x, e, ox, W, H); slBgPaint(x, e, ox, W, H); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
   let mid = false; const isBg = r => !!(r && r.fx && r.fx.bg);
   polOrder(S.items.map((it, i) => [it, rects[i]])).forEach(([it, r]) => { if (!mid && !isBg(r)) { mid = true; stDecoMid(x, e, ox); } if (!r || r.x + r.w < ox || r.x > ox + vw) return; const s = o.src(it); if (s) drawTile(x, it, s, r, e, ox); });
   if (!mid) stDecoMid(x, e, ox);
@@ -190,7 +191,7 @@ async function renderOut(x, o) {
   const inView = r => r && r.x + r.w > ox - m0 && r.x < ox + vw + m0;
   const topPhotos = pol && o.split;
   if (!o.onlyText) {
-    x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBgImg(x, e, ox, W, H); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
+    x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBgImg(x, e, ox, W, H); slBgPaint(x, e, ox, W, H); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
     const all = polOrder(S.items.map((it, i) => [it, rects[i]])).filter(([it, r]) => inView(r) && !(topPhotos && onTop(it, r)));
     // in order, so a backdrop goes down first and a moving video's frame sits on top of it
     const list = all.filter(([it]) => !(o.skip && o.skip(it)) || pol);
@@ -353,9 +354,9 @@ $('#saveBtn').onclick = askSave;
 function stickerBounds(e) { // in output pixels for scale e (logical -> px)
   const { W, H } = canvasSize(); const mc = document.createElement('canvas').getContext('2d'); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   S.texts.forEach(t => {
-    if (!String(t.text).trim()) return;
+    if (!t.stk && !String(t.text).trim()) return;
     const fs = t.size * 10 * e; let w, h;
-    if (hasWarp(t)) { const wp = warpText(t, fs); w = wp.c.width; h = wp.c.height; } else { const m = measureText(mc, t, fs); w = m.w + fs * 0.2; h = m.h + fs * 0.2; }
+    if (t.stk) { const z = stkSize(t); w = z.w * e * 1.06; h = z.h * e * 1.06; } else if (hasWarp(t)) { const wp = warpText(t, fs); w = wp.c.width; h = wp.c.height; } else { const m = measureText(mc, t, fs); w = m.w + fs * 0.2; h = m.h + fs * 0.2; }
     const a = (t.rot || 0) * Math.PI / 180, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a)); const bw = w * ca + h * sa, bh = w * sa + h * ca;
     const cx = t.x * W * e, cy = t.y * H * e; x0 = Math.min(x0, cx - bw / 2); x1 = Math.max(x1, cx + bw / 2); y0 = Math.min(y0, cy - bh / 2); y1 = Math.max(y1, cy + bh / 2);
   });
@@ -363,14 +364,14 @@ function stickerBounds(e) { // in output pixels for scale e (logical -> px)
 }
 async function saveSticker() {
   if (busyNow) return;
-  if (!S.texts.some(t => String(t.text).trim())) { note('Add some text first'); openSheet('text'); return; }
+  if (!S.texts.some(t => t.stk || String(t.text).trim())) { note('Add some text or a sticker first'); openSheet('text'); return; }
   S.sel = -1; drawTexts(); closeSheet(); wait(true, 'Saving your sticker…', null);
   try {
     await fontsReady();
     const { W, H } = canvasSize(); let e = 2; let b = stickerBounds(e); // 2 px per unit: a full-width sticker is about 2000 px
     const cap = 3000; if (Math.max(b.w, b.h) > cap) { e *= cap / Math.max(b.w, b.h); b = stickerBounds(e); }
     const c = document.createElement('canvas'); c.width = b.w; c.height = b.h; const x = c.getContext('2d');
-    x.translate(-b.x, -b.y); S.texts.forEach(t => { if (String(t.text).trim()) drawText(x, t, e, 0, W, H); });
+    x.translate(-b.x, -b.y); S.texts.forEach(t => { if (t.stk || String(t.text).trim()) drawText(x, t, e, 0, W, H); });
     const blob = await canvasBlob(c, 'image/png'); c.width = c.height = 1;
     await saveBlob(blob, 'SCRLAJ_sticker_' + stamp() + '.png', 'image/png');
     wait(false); done('Sticker', 0);

@@ -88,7 +88,7 @@ function fitBoard() {
   const empty = !S.items.length; board.style.display = empty && !onEdit ? 'none' : ''; $('#placeholder').style.display = empty ? '' : 'none';
   const { W, H } = canvasSize(); const pad = onEdit ? 12 : 16;
   const fitPrev = !onEdit && !isLand();
-  const pg = pagerOn(); document.body.classList.toggle('pg', onEdit && S.mode === 'slides' && !!S.items.length);
+  const pg = pagerOn(); document.body.classList.toggle('pg', onEdit && S.mode === 'slides');
   if (pg) S.page = clamp(S.page || 0, 0, S.slides - 1);
   const pgh = onEdit && S.mode === 'slides' ? 46 : 0, top = 0, bot = pgh ? pgh + (tipOn() ? 38 : 0) : 0; // pager sits under the slide (Hale 2026-12-29)
   if (onEdit) { host.style.paddingTop = ''; host.style.paddingBottom = bot ? bot + 'px' : ''; }
@@ -114,13 +114,13 @@ function applyView() {
   $('#unzoom').classList.toggle('show', v.z > 1.01);
 }
 function drawDeco(rects, W) { // border style layer under the tiles
-  const c = $('#deco'); const on = S.items.length && (stOn() || (S.gap && !['solid', 'polaroid'].includes(S.bstyle || 'solid')));
+  const c = $('#deco'); const on = slBgOn() || S.items.length && (stOn() || (S.gap && !['solid', 'polaroid'].includes(S.bstyle || 'solid')));
   c.style.display = on ? 'block' : 'none'; if (!on) return;
   const { H } = canvasSize(); const d = Math.min(window.devicePixelRatio || 1, 2);
   let e = K * d; const cw = W * e, ch = H * e; const lim = 16000 / Math.max(cw, ch); if (lim < 1) e *= lim;
   c.width = Math.round(W * e); c.height = Math.round(H * e); c.style.width = W * K + 'px'; c.style.height = H * K + 'px';
   const x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height);
-  try { drawBorders(x, rects, e, 0, W); stBack(x, rects, e, 0, W, W, H); } catch (er) { hlog('deco ' + er); }
+  try { slBgPaint(x, e, 0, W, H); drawBorders(x, rects, e, 0, W); stBack(x, rects, e, 0, W, W, H); } catch (er) { hlog('deco ' + er); }
 }
 function drawBoard() {
   fitBoard();
@@ -143,7 +143,7 @@ function drawBoard() {
   });
   Array.from(board.querySelectorAll('.tile')).forEach(t => { if (!keep.has(t)) t.remove(); });
   if (stOn()) { const ts = polOrder(S.items.map((it, i) => [it, rects[i]])).map(p => p[0]).filter(it => it.tile.parentNode === board).map(it => it.tile); const now = Array.from(board.querySelectorAll('.tile')).filter(t => ts.includes(t)); if (now.some((t, k) => t !== ts[k])) ts.forEach(t => board.insertBefore(t, $('#guides'))); } // later photos sit on top
-  drawDeco(rects, W); stLayers(rects);
+  drawDeco(rects, W); stLayers(rects); slAddDom(rects);
   const tip = $('#tip'); if (tip) tip.innerHTML = stOn() ? 'Tap a photo, then drag to move it<br>Pull any dot to stretch · pinch to resize and turn' : 'Use Swap to switch two photos · drag a line to resize<br>Drag to move inside a tile · pinch to zoom';
   // slide guides
   const g = $('#guides'); g.innerHTML = '';
@@ -226,7 +226,7 @@ function styleTextEl(e, t, px) {
 // Text layer. Elements are reused: a move only sets left/top, and the look
 // (font, colour, warp) is rebuilt only when it changed. Fast enough for iPhone.
 let txDraft = false, txRaf = 0, txIdle = 0;
-function txLookKey(t, d) { const w = t.warp || {}; return [t.text, t.font, t.color, t.style, boxColorOf(t), t.size, K, d, w.s, w.b, w.h, w.v, txDraft && hasWarp(t) ? 'draft' : ''].join('|'); }
+function txLookKey(t, d) { if (t.stk) return ['stk', t.stk, t.size, K].join('|'); const w = t.warp || {}; return [t.text, t.font, t.color, t.style, boxColorOf(t), t.size, K, d, w.s, w.b, w.h, w.v, txDraft && hasWarp(t) ? 'draft' : ''].join('|'); }
 function drawTexts() {
   const kd = $('#stkDel'); if (kd) kd.classList.toggle('nosel', !(S.sel >= 0 && S.texts[S.sel]));
   const { W, H } = canvasSize(); const d = Math.min(window.devicePixelRatio || 1, 3);
@@ -239,7 +239,8 @@ function drawTexts() {
     const key = txLookKey(t, d);
     if (e._key !== key) {
       e._key = key; e.textContent = ''; e.removeAttribute('style');
-      if (hasWarp(t)) { // warped text is drawn by the same code the export uses
+      if (t.stk) { e.classList.remove('warped'); stkEl(e, t); }
+      else if (hasWarp(t)) { // warped text is drawn by the same code the export uses
         const wp = warpText(t, t.size * 10 * K * (txDraft ? 1 : d), txDraft); let c = wp.c;
         if (c.parentNode) { const c2 = c.cloneNode(); c2.getContext('2d').drawImage(c, 0, 0); c = c2; }
         const sc = txDraft ? 1 : d; c.className = 'wcv'; c.style.width = c.width / sc + 'px'; c.style.height = c.height / sc + 'px'; e.classList.add('warped'); e.appendChild(c);

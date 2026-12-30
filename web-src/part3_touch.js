@@ -62,7 +62,7 @@ function startTwo(pts, e) {
   if (G && G.timer) clearTimeout(G.timer);
   endSwapLook(); showDivLine(null);
   const a = pts[0], b = pts[1];
-  if (G && (G.type === 'tmove' || G.type === 'tsize')) { const t = S.texts[G.i]; G = { type: 'tpinch', i: G.i, d0: Math.max(10, dist(a, b)), s0: t.size }; return; }
+  if (G && (G.type === 'tmove' || G.type === 'tsize')) { const t = S.texts[G.i]; G = { type: 'tpinch', i: G.i, d0: Math.max(10, dist(a, b)), s0: t.size, a0: Math.atan2(b.y - a.y, b.x - a.x), r0: t.rot || 0 }; return; }
   const ia = itemAt(a.x, a.y), ib = itemAt(b.x, b.y);
   const fs = G && (G.type === 'tile' || G.type === 'fres') && stFreeItem(G.i) ? G.i : (stTileDom.sel != null && (ia === stTileDom.sel || ib === stTileDom.sel) && stFreeItem(stTileDom.sel) ? stTileDom.sel : -1);
   if (fs >= 0) { const r = S.free.rects[fs]; stPinch.g = { x: r.x, y: r.y, w: r.w, h: r.h, rot: r.fx ? r.fx.rot || 0 : 0 }; stTileDom.sel = fs;
@@ -80,7 +80,7 @@ function stageMove(e) {
     const it = S.items[G.i]; it.crop.z = clamp(G.z0 * dist(pts[0], pts[1]) / G.d0, 1, 6); drawBoard(); return;
   }
   if (G.type === 'fpinch' && pts.length >= 2) { const a = pts[0], b = pts[1]; stPinch(G.i, dist(a, b) / G.d0, (Math.atan2(b.y - a.y, b.x - a.x) - G.a0) * 180 / Math.PI); drawBoard(); return; }
-  if (G.type === 'tpinch' && pts.length >= 2) { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(pts[0], pts[1]) / G.d0, 2, 45); liveTexts(true); return; }
+  if (G.type === 'tpinch' && pts.length >= 2) { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(pts[0], pts[1]) / G.d0, t.stk ? 1 : 2, t.stk ? 70 : 45); if (t.stk) { let r = G.r0 + (Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) - G.a0) * 180 / Math.PI; r = ((r % 360) + 360) % 360; for (const q of [0, 90, 180, 270, 360]) if (Math.abs(r - q) <= 3) r = q % 360; t.rot = Math.round(r); } liveTexts(true); return; }
   if (G.type === 'vzoom' && pts.length >= 2) {
     const v = S.view; const m = mid(pts[0], pts[1]); v.z = clamp(G.z0 * dist(pts[0], pts[1]) / G.d0, 1, 8);
     if (v.z <= 1.01) { v.z = 1; v.x = 0; v.y = 0; } else { v.x = m.x - G.C0.x - v.z * G.q.x; v.y = m.y - G.C0.y - v.z * G.q.y; }
@@ -134,7 +134,7 @@ function stageUp(e) {
   }
   if (g.type === 'tmove' || g.type === 'tsize' || g.type === 'tpinch') {
     const t = S.texts[g.i]; if (t) refreshAuto(t);
-    if (g.type === 'tmove' && !g.moved && g.was && sheetName !== 'move') openSheet('text');
+    if (g.type === 'tmove' && !g.moved && (S.texts[g.i] && S.texts[g.i].stk ? sheetName !== 'stickers' : g.was && sheetName !== 'move')) openSheet(S.texts[g.i] && S.texts[g.i].stk ? 'stickers' : 'text');
     else syncTextSheet();
   }
   if (g.type === 'tile' && !g.moved && sheetName === 'swap') swapTap(g.i);

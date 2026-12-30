@@ -1,6 +1,6 @@
 /* ---------- screens ---------- */
 function goEdit() {
-  if (!S.items.length && S.mode !== 'sticker') return;
+  if (!S.items.length && S.mode === 'collage') return;
   onEdit = true; $('#pick').classList.add('behind'); $('#edit').classList.remove('away');
   $('#swipeBtn').classList.toggle('hide', S.mode !== 'slides');
   $('#editTitle').textContent = S.mode === 'slides' ? 'Slides' : S.mode === 'sticker' ? 'Sticker' : 'Collage';
@@ -16,9 +16,9 @@ $('#stkDel').onclick = () => {
   S.texts.splice(S.sel, 1); S.sel = -1; note('Text deleted'); buzz(); drawTexts(); if (sheetName) buildSheet();
 };
 function goPick() {
-  if (S.mode === 'sticker') showIntro(true); // the sticker has no picking page: back goes to the start screen
+  if (S.mode === 'sticker' || S.mode === 'slides') showIntro(true); // sticker and slides have no picking page: back goes to the start screen
   closeSheet(); onEdit = false; S.sel = -1; $('#pick').classList.remove('behind'); $('#edit').classList.add('away');
-  if (S.mode === 'sticker') return;
+  if (S.mode === 'sticker' || S.mode === 'slides') { drawBoard(); return; }
   drawBoard(); setTimeout(drawBoard, 320);
 }
 $('#goEdit').onclick = goEdit;
@@ -35,11 +35,11 @@ $$('.tool').forEach(b => b.addEventListener('click', () => {
 $('#sheetDone').onclick = () => { const go = sheetName === 'quality'; closeSheet(); if (go) save(); };
 $('#sheetCancel').onclick = () => closeSheet();
 // Save asks for quality first; Proceed starts the save (Hale, 2026-12-07)
-function askSave() { if (busyNow) return; if (S.mode === 'sticker') { saveSticker(); return; } if (!S.items.length) return; openSheet('quality'); }
+function askSave() { if (busyNow) return; if (S.mode === 'sticker') { saveSticker(); return; } if (!S.items.length) { if (S.mode === 'slides') note('Add photos to a slide first'); return; } openSheet('quality'); }
 function openSheet(name) {
   if (sheetName === 'swap' && name !== 'swap') swapEnd();
-  sheetName = name; const dock = $('#dock'); dock.classList.add('open'); dock.classList.toggle('tall', name === 'text');
-  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', move: 'Move text', styles: 'Styles', warp: 'Warp', layers: 'Layers', sound: 'Sound', quality: 'Save quality', swap: 'Swap' };
+  sheetName = name; const dock = $('#dock'); dock.classList.add('open'); dock.classList.toggle('tall', name === 'text' || name === 'stickers');
+  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', move: 'Move text', styles: 'Styles', warp: 'Warp', layers: 'Layers', sound: 'Sound', quality: 'Save quality', swap: 'Swap', stickers: 'Stickers' };
   $('#sheetTitle').textContent = titles[name] || '';
   const q = name === 'quality'; $('#sheetDone').textContent = q ? 'Proceed' : 'Done'; $('#sheetCancel').style.display = q ? 'block' : 'none';
   buildSheet(); drawBoard(); setTimeout(drawBoard, 270);
@@ -103,17 +103,17 @@ const LAYOUT_ICONS = {
 };
 const SHEETS = {
   slides(B) {
-    const need = S.mode === 'slides' ? slidePlan().groups.length : 2;
+    const need = S.mode === 'slides' ? Math.max(2, ...S.items.map(it => (it.slide || 0) + 1)) : 2;
     B.appendChild(lbl('Number of slides'));
     const r = mk('div', 'hrow');
-    for (let n = 2; n <= 10; n++) { const b = optBtn(String(n), null, S.slides === n, () => { if (n < need) { note('Your picks need at least ' + need + ' slides'); } S.slides = Math.max(n, need); buildTree(); drawBoard(); refreshPickBar(); }); if (n < need) b.style.opacity = .45; r.appendChild(b); }
+    for (let n = 2; n <= 10; n++) { const b = optBtn(String(n), null, S.slides === n, () => { if (n < need) { note('Slide ' + need + ' has photos. Remove them first'); } S.slides = Math.max(n, need); buildTree(); drawBoard(); refreshPickBar(); }); if (n < need) b.style.opacity = .45; r.appendChild(b); }
     B.appendChild(r);
     B.appendChild(lbl('Slide shape'));
     const r2 = mk('div', 'hrow');
     SHAPES.forEach(s => r2.appendChild(optBtn(s[0], s[3], S.shape === s[0], () => { S.shape = s[0]; S.view = { z: 1, x: 0, y: 0 }; buildTree(); drawBoard(); }, shapeBox(s[1], s[2]))));
     B.appendChild(r2);
     const p = mk('div', 'qline'); const pb = mk('button', 'pill', 'Swipe preview'); pb.onclick = () => openCarousel(); p.appendChild(pb); B.appendChild(p);
-    const n2 = mk('div', 'hint2'); n2.textContent = 'Each video gets a whole slide. Photos stay in the order you picked them and flow across the other slides.'; B.appendChild(n2);
+    const n2 = mk('div', 'hint2'); n2.textContent = S.mode === 'slides' ? 'Tap + on a slide to add its photos. Drag a photo over the line to spread it across two slides. A video fills its slide.' : 'Each video gets a whole slide. Photos stay in the order you picked them and flow across the other slides.'; B.appendChild(n2);
   },
   layout(B) {
     const r = mk('div', 'hrow'); r.style.justifyContent = 'center';
@@ -134,6 +134,22 @@ const SHEETS = {
     B.appendChild(slider('Corners', 0, 80, S.radius, v => { S.radius = v; drawBoard(); }));
   },
   bg(B) {
+    if (S.mode === 'slides') { // Hale 2026-12-30: in Slides the background is always per slide
+      let k = S.bgTarget == null ? (S.page || 0) : S.bgTarget; if (k >= S.slides) k = 0; S.bgTarget = k;
+      const row = mk('div', 'stgt');
+      for (let i = 0; i < S.slides; i++) { const b = mk('button', 'pill soft' + (i === k ? ' on' : '')); b.textContent = 'Slide ' + (i + 1); b.disabled = isVideoSlide(i);
+        b.onclick = () => { S.bgTarget = i; if (pagerOn()) { S.page = i; fitBoard(); } buzz(); buildSheet(); }; row.appendChild(b); }
+      B.appendChild(row);
+      const cur = slBgOf(k), r = mk('div', 'dots');
+      BGS.forEach(c => { const d = mk('button', 'dot' + ((cur.c || S.bg) === c && !cur.img ? ' on' : '')); d.style.background = c; d.onclick = () => { slBgSet(k, { c }); buildSheet(); }; r.appendChild(d); });
+      B.appendChild(r);
+      const q = mk('div', 'qline'); const a = mk('button', 'pill soft' + (cur.img ? ' on' : ''), cur.img ? 'Change picture' : 'Use a picture');
+      a.onclick = () => $('#bgPick').click(); q.appendChild(a);
+      if (cur.img) { const x = mk('button', 'pill soft', 'Remove picture'); x.onclick = () => { slBgSet(k, cur.c ? { c: cur.c } : null); buzz(); buildSheet(); }; q.appendChild(x); }
+      B.appendChild(q);
+      const n = mk('div', 'hint2'); n.textContent = isVideoSlide(k) ? 'A video fills this slide.' : 'Pick a slide, then its colour or picture.'; B.appendChild(n);
+      return;
+    }
     const r = mk('div', 'dots');
     BGS.forEach(c => { const d = mk('button', 'dot' + (S.bg === c && !S.bgImg ? ' on' : '')); d.style.background = c; d.onclick = () => { S.bg = c; setBgImg(null); buildSheet(); }; r.appendChild(d); });
     B.appendChild(r);
@@ -173,6 +189,22 @@ const SHEETS = {
     B.appendChild(n);
   },
   text(B) { buildTextSheet(B); },
+  stickers(B) { // Hale 2026-12-30
+    const t = curSticker();
+    if (t) {
+      B.appendChild(slider('Size', 1, 60, Math.round(t.size * 10) / 10, v => { const x = curSticker(); if (!x) return; x.size = v; liveTexts(false); }));
+      B.appendChild(slider('Rotate', 0, 360, Math.round(((t.rot || 0) % 360 + 360) % 360), v => { const x = curSticker(); if (!x) return; for (const q of [0, 90, 180, 270, 360]) if (Math.abs(v - q) <= 3) v = q; x.rot = v % 360; liveTexts(false); }));
+      const q = mk('div', 'qline');
+      const cp = mk('button', 'pill soft', 'Duplicate'); cp.onclick = () => { const c = JSON.parse(JSON.stringify(t)); c.x = clamp(c.x + 0.03, 0, 1); c.y = clamp(c.y + 0.03, 0, 1); S.texts.push(c); S.sel = S.texts.length - 1; buzz(); drawTexts(); buildSheet(); };
+      const del = mk('button', 'pill danger', 'Delete'); del.onclick = () => { S.texts.splice(S.sel, 1); S.sel = -1; buzz(); drawTexts(); buildSheet(); };
+      q.appendChild(cp); q.appendChild(del); B.appendChild(q);
+    }
+    B.appendChild(lbl(t ? 'Add another' : 'Tap to add'));
+    const g = mk('div', 'stkgrid');
+    STK.forEach(s => { const b = mk('button', 'stkopt'); const im = mk('img'); im.src = s.src; im.alt = s.name; im.draggable = false; b.appendChild(im); const l = mk('span'); l.textContent = s.name; b.appendChild(l); b.onclick = () => addSticker(s.id); g.appendChild(b); });
+    B.appendChild(g);
+    const n = mk('div', 'hint2'); n.textContent = 'Drag a sticker to move it. Pinch to resize and turn it. Newer stickers sit on top.'; B.appendChild(n);
+  },
   styles(B) { // slide styles (Hale 2026-12-28)
     // slides: a style for every slide, or just for one (Hale 2026-12-29)
     let tgt = 'all';
@@ -235,7 +267,7 @@ const SHEETS = {
     const L = mk('div', 'layers'); const n = S.texts.length;
     for (let i = n - 1; i >= 0; i--) { // top of the list = in front
       const t = S.texts[i]; const r = mk('div', 'ly' + (i === S.sel ? ' on' : ''));
-      const b = mk('b'); b.textContent = t.text.replace(/\s+/g, ' ').trim() || ' '; b.style.fontFamily = fontOf(t.font).fam; b.style.fontWeight = fontOf(t.font).w; r.appendChild(b);
+      const b = mk('b'); if (t.stk) { b.textContent = (stkOf(t) || {}).name || 'Sticker'; } else { b.textContent = t.text.replace(/\s+/g, ' ').trim() || ' '; b.style.fontFamily = fontOf(t.font).fam; b.style.fontWeight = fontOf(t.font).w; } r.appendChild(b);
       const up = mk('button', null, '▲'); up.disabled = i === n - 1; up.setAttribute('aria-label', 'Bring forward');
       const dn = mk('button', null, '▼'); dn.disabled = i === 0; dn.setAttribute('aria-label', 'Send backward');
       const mv = d => e => { e.stopPropagation(); const j = i + d; const a = S.texts[i]; S.texts[i] = S.texts[j]; S.texts[j] = a; S.sel = j; buzz(); drawTexts(); buildSheet(); };
@@ -267,7 +299,7 @@ function warpIcon(c, k) { // small picture of the warp: a box with three lines, 
 
 /* ---------- text tools ---------- */
 const TDEF = { font: 'classic', color: '#FFFFFF', style: 'plain', size: 8, boxAuto: true, boxColor: '#000000' };
-function curText() { return S.sel >= 0 ? S.texts[S.sel] : null; }
+function curText() { const t = S.sel >= 0 ? S.texts[S.sel] : null; return t && !t.stk ? t : null; }
 function slideInView() {
   if (S.mode !== 'slides') return -1;
   if (pagerOn()) return clamp(S.page || 0, 0, S.slides - 1);
@@ -285,7 +317,7 @@ function addText(str) {
 }
 function setT(k, v) { const t = curText(); TDEF[k] = v; if (t) { t[k] = v; if (k !== 'boxColor') refreshAuto(t); drawTexts(); } }
 function syncSwapSheet() { if (sheetName === 'swap') buildSheet(); }
-function syncTextSheet() { if (sheetName === 'text' || sheetName === 'move') buildSheet(); }
+function syncTextSheet() { if (sheetName === 'text' || sheetName === 'move' || sheetName === 'stickers') buildSheet(); }
 function buildTextSheet(B) {
   const t = curText(); const src = t || TDEF;
   const row = mk('div', 'tedit'); const ta = mk('textarea'); ta.placeholder = 'Type your text (Enter for a new line)'; ta.value = t ? t.text : '';
@@ -372,7 +404,7 @@ function autoPick(t, real) {
   });
   return best;
 }
-function refreshAuto(t) { if (t && t.boxAuto !== false && t.style !== 'plain') t.autoColor = autoPick(t, t); }
+function refreshAuto(t) { if (t && !t.stk && t.boxAuto !== false && t.style !== 'plain') t.autoColor = autoPick(t, t); }
 // low resolution picture of the board (no text) used for colour sampling and swatch backgrounds
 let sampleC = null;
 function invalidateSample() { sampleC = null; }
