@@ -197,8 +197,11 @@ const SHEETS = {
       q.appendChild(cp); q.appendChild(del); B.appendChild(q);
     }
     B.appendChild(lbl(t ? 'Add another' : 'Tap to add'));
+    const tabs = mk('div', 'stkcats');
+    STKCATS.forEach(c => { const b = mk('button', 'stkcat' + (c === stkCat ? ' on' : ''), c); b.onclick = () => { stkCat = c; buildSheet(); }; tabs.appendChild(b); });
+    B.appendChild(tabs);
     const g = mk('div', 'stkgrid');
-    STK.forEach(s => { const b = mk('button', 'stkopt'); const im = mk('img'); im.src = s.src; im.alt = s.name; im.draggable = false; b.appendChild(im); const l = mk('span'); l.textContent = s.name; b.appendChild(l); b.onclick = () => addSticker(s.id); g.appendChild(b); });
+    STK.filter(s => (s.cat || 'Basics') === stkCat).forEach(s => { const b = mk('button', 'stkopt'); const im = mk('img'); im.src = s.src; im.alt = s.name; im.draggable = false; b.appendChild(im); const l = mk('span'); l.textContent = s.name; b.appendChild(l); b.onclick = () => addSticker(s.id); g.appendChild(b); });
     B.appendChild(g);
     const n = mk('div', 'hint2'); n.textContent = 'Drag a sticker to move it. Pinch to resize and turn it. Newer stickers sit on top.'; B.appendChild(n);
   },
