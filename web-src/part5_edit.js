@@ -115,10 +115,15 @@ const SHEETS = {
     const p = mk('div', 'qline'); const pb = mk('button', 'pill', 'Swipe preview'); pb.onclick = () => openCarousel(); p.appendChild(pb); B.appendChild(p);
     const n2 = mk('div', 'hint2'); n2.textContent = S.mode === 'slides' ? 'Tap + on a slide to add its photos. Drag a photo over the line to spread it across two slides. A video fills its slide.' : 'Each video gets a whole slide. Photos stay in the order you picked them and flow across the other slides.'; B.appendChild(n2);
   },
-  layout(B) {
+  layout(B) { // Layout + Ratio in one tool (Hale 2026-12-30)
+    B.appendChild(lbl('Layout'));
     const r = mk('div', 'hrow'); r.style.justifyContent = 'center';
     LAYOUTS.forEach(l => { const ic = mk('span', null, LAYOUT_ICONS[l[0]]); r.appendChild(optBtn(l[1], l[2], S.layout === l[0], () => { S.layout = l[0]; buildTree(); drawBoard(); }, ic)); });
     B.appendChild(r);
+    B.appendChild(lbl('Ratio'));
+    const r2 = mk('div', 'hrow');
+    RATIOS.forEach(x => r2.appendChild(optBtn(x[0], x[3], S.ratio === x[0], () => { S.ratio = x[0]; buildTree(); drawBoard(); }, shapeBox(x[1], x[2]))));
+    B.appendChild(r2);
     const n = mk('div', 'hint2'); n.textContent = S.mode === 'slides' ? 'Shuffle gives new layouts and never changes the order.' : 'Shuffle mixes the photos into a new layout.'; B.appendChild(n);
   },
   ratio(B) {

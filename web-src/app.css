@@ -473,3 +473,15 @@ html body #intro,html body header.top,html body #dock,html body #pager,html body
 .stkcats{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none}.stkcats::-webkit-scrollbar{display:none}
 .stkcat{flex:none;border:0;border-radius:999px;padding:7px 14px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);color:#1A1A1A;font:600 13px FlUI,'Segoe UI',system-ui,sans-serif}
 .stkcat.on{background:#FFB020;box-shadow:none}
+
+/* Tools 2026-12-30 (Hale): bigger buttons, one sideways-scrolling row; landscape keeps the grid */
+@media (orientation:portrait),(max-aspect-ratio:5/4){
+  #dock{flex-basis:112px}
+  #toolRow{justify-content:flex-start!important;gap:4px!important;padding:0 12px!important;overflow-x:auto!important;scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 28px),transparent 100%)}
+  #toolRow::after{content:'';flex:0 0 8px}
+  .tool{flex:0 0 74px!important;max-width:none!important;width:74px!important;gap:7px!important;font-size:12.5px!important;letter-spacing:0!important;scroll-snap-align:start}
+  .tool i{width:58px!important;height:58px!important;border-radius:12px!important}
+  .tool i svg{width:28px!important;height:28px!important}
+  .tool .tt{font-size:26px!important}
+}
+@media (orientation:landscape) and (min-aspect-ratio:5/4){.tool i{width:58px!important;height:58px!important;border-radius:12px!important}.tool i svg{width:28px!important;height:28px!important}.tool{font-size:12.5px!important}}
