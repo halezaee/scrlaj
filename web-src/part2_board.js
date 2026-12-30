@@ -37,6 +37,8 @@ function syncSound(it) {
     if (v.getAttribute('src') && !document.hidden && (v.paused || !v.muted)) v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); });
   refreshPickBar();
 }
+// undo needs removed items intact: hide and pause only (URLs are freed on a fresh start)
+function softDrop(it) { try { if (it.kind === 'vid') it.media.pause(); } catch (e) {} if (it.tile && it.tile.parentNode) it.tile.remove(); }
 function dropItem(it) {
   try { if (it.kind === 'vid') { it.media.pause(); it.media.removeAttribute('src'); it.media.load(); } } catch (e) {}
   if (it.tile && it.tile.parentNode) it.tile.remove();

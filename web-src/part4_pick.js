@@ -93,7 +93,7 @@ function previewPx() { const n = S.items.length; return n > 80 ? 640 : n > 30 ? 
 function selectLib(p, on) {
   const k = libKey(p); const idx = S.items.findIndex(it => it.key === k);
   if (on && idx < 0) { if (S.items.length >= MAX_ITEMS) { note('You can use up to ' + MAX_ITEMS); return false; } S.items.push(libItem(p)); return true; }
-  if (!on && idx >= 0) { dropItem(S.items[idx]); S.items.splice(idx, 1); return true; }
+  if (!on && idx >= 0) { softDrop(S.items[idx]); S.items.splice(idx, 1); return true; }
   return false;
 }
 function afterSelect() { buildTree(); drawBoard(); refreshCells(); refreshPickBar(); bumpCount(); }

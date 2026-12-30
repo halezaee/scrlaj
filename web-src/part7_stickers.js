@@ -50,7 +50,7 @@ function curSticker() { const t = S.sel >= 0 ? S.texts[S.sel] : null; return t &
 /* ---------- blank slides (Hale 2026-12-30): a + on each slide adds its photos; the selected photo or a slide's video can be removed ---------- */
 function slAdd(k) { S.addTo = k; const f = $('#filePick'); if (f) f.click(); }
 function slRemove(i) {
-  const it = S.items[i]; if (!it) return; dropItem(it); S.items.splice(i, 1); stTileDom.sel = null;
+  const it = S.items[i]; if (!it) return; softDrop(it); S.items.splice(i, 1); stTileDom.sel = null;
   buzz(); buildTree(); drawBoard(); invalidateSample(); try { refreshPickBar(); } catch (e) {}
 }
 function slAddDom(rects) {

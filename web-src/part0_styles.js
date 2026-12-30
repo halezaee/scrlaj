@@ -459,7 +459,7 @@ function stFxIcon(id) { // a small picture of the style, drawn by its own placer
 }
 
 /* ---------- a picture as the background (Hale 2026-12-29): collage + slides, covers the whole canvas ---------- */
-function setBgImg(v) { if (S.bgImg && S.bgImg.url && (!v || v.url !== S.bgImg.url)) try { URL.revokeObjectURL(S.bgImg.url); } catch (e) {} S.bgImg = v; invalidateSample(); drawBoard(); }
+function setBgImg(v) { /* old picture kept for undo */ S.bgImg = v; invalidateSample(); drawBoard(); }
 function drawBgImg(x, e, ox, W, H) {
   const b = S.bgImg; if (!b || !b.img || !b.img.naturalWidth) return;
   const ar = b.img.naturalWidth / b.img.naturalHeight; let w = W, h = W / ar; if (h < H) { h = H; w = H * ar; }
@@ -469,7 +469,7 @@ document.addEventListener('DOMContentLoaded', () => {});
 /* ---------- each slide has its own background (Hale 2026-12-30): S.slideBg[k] = { c, img, url } ---------- */
 function slBgOn() { return S.mode === 'slides' && S.slideBg && Object.keys(S.slideBg).some(k => +k < S.slides); }
 function slBgOf(k) { return (S.slideBg && S.slideBg[k]) || {}; }
-function slBgSet(k, v) { S.slideBg = S.slideBg || {}; const o = S.slideBg[k]; if (o && o.url && (!v || v.url !== o.url)) try { URL.revokeObjectURL(o.url); } catch (e) {} if (v) S.slideBg[k] = v; else delete S.slideBg[k]; invalidateSample(); drawBoard(); }
+function slBgSet(k, v) { S.slideBg = S.slideBg || {}; if (v) S.slideBg[k] = v; else delete S.slideBg[k]; invalidateSample(); drawBoard(); }
 function slBgPaint(x, e, ox, W, H) {
   if (!slBgOn()) return; const sw = W / S.slides;
   for (let k = 0; k < S.slides; k++) {
