@@ -462,3 +462,9 @@ html body #intro,html body header.top,html body #dock,html body #pager,html body
 
 .ph-card{background:#FFFFFF!important;color:#1A1A1A!important;font-family:FlUI,'Segoe UI',system-ui,sans-serif!important;font-style:normal!important;font-weight:600!important;box-shadow:0 2px 8px rgba(0,0,0,.08)!important}
 .ph-t,.ph-sub{font-family:FlUI,'Segoe UI',system-ui,sans-serif!important;font-style:normal!important}
+
+/* save quality: equal buttons (Hale 2026-12-30) */
+.qline.qgrid{display:grid!important;grid-template-columns:64px repeat(3,1fr);gap:8px;align-items:center}
+.qline.qgrid>span{font-weight:600}
+.qline.qgrid .qb{width:100%!important;min-width:0!important;height:48px!important;padding:0 6px!important;margin:0!important;white-space:nowrap;font-size:14px!important;display:flex;align-items:center;justify-content:center;flex:none!important}
+.qline.qgrid .qb.on{background:#FFF4DC!important;border:2px solid #FFB020!important;font-weight:600!important;color:#1A1A1A!important}

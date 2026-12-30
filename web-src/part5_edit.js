@@ -176,23 +176,20 @@ const SHEETS = {
     B.appendChild(r);
     const n = mk('div', 'hint2'); n.textContent = 'Videos with sound on are mixed into the saved video.'; B.appendChild(n);
   },
-  quality(B) {
+  quality(B) { // Hale 2026-12-30: short labels, equal buttons, no details
     const slides = S.mode === 'slides';
-    const q1 = mk('div', 'qline'); q1.appendChild(Object.assign(mk('span'), { textContent: slides ? 'Photo slides' : 'Photo' }));
-    PHOTO_Q.forEach(q => { const b = mk('button', 'pill soft' + (S.pq === q.v ? ' on' : '')); b.innerHTML = (slides ? q.slide + ' px' : q.name) + '<small>' + (slides ? q.name + ' · ' + q.sub : q.sub) + '</small>'; b.onclick = () => { S.pq = q.v; buildSheet(); }; q1.appendChild(b); });
+    const q1 = mk('div', 'qline qgrid'); q1.appendChild(Object.assign(mk('span'), { textContent: 'Photo' }));
+    PHOTO_Q.forEach(q => { const b = mk('button', 'pill soft qb' + (S.pq === q.v ? ' on' : '')); b.textContent = q.name + ' · ' + q.sub; b.onclick = () => { S.pq = q.v; buildSheet(); }; q1.appendChild(b); });
     B.appendChild(q1);
-    const q2 = mk('div', 'qline'); q2.appendChild(Object.assign(mk('span'), { textContent: slides ? 'Video slides' : 'Video' }));
-    VIDEO_Q.forEach(q => { const b = mk('button', 'pill soft' + (S.vq === q.v ? ' on' : '')); b.innerHTML = (slides ? (q.v === 2160 ? 2160 : q.v) + ' px' : q.name) + '<small>' + (slides ? q.name : '') + (slides ? ' · ' : '') + q.sub + '</small>'; b.onclick = () => { S.vq = q.v; buildSheet(); }; q2.appendChild(b); });
+    const q2 = mk('div', 'qline qgrid'); q2.appendChild(Object.assign(mk('span'), { textContent: 'Video' }));
+    VIDEO_Q.forEach(q => { const b = mk('button', 'pill soft qb' + (S.vq === q.v ? ' on' : '')); b.textContent = q.name; b.onclick = () => { S.vq = q.v; buildSheet(); }; q2.appendChild(b); });
     B.appendChild(q2);
-    const n = mk('div', 'hint2');
-    n.textContent = (slides ? 'Each slide saves as its own file, in order, into the SCRLAJ album. ' : '') + 'Videos save as 1080p MP4 (H.264, 30 fps, AAC sound) that plays on every phone.' + (HOST ? '' : ' On iPhone and the web, video slides save as still pictures.');
-    B.appendChild(n);
   },
   text(B) { buildTextSheet(B); },
   stickers(B) { // Hale 2026-12-30
     const t = curSticker();
     if (t) {
-      B.appendChild(slider('Size', 1, 60, Math.round(t.size * 10) / 10, v => { const x = curSticker(); if (!x) return; x.size = v; liveTexts(false); }));
+      B.appendChild(slider('Size', 64, 2400, stkPx(t), v => { const x = curSticker(); if (!x) return; x.size = stkFromPx(x, v); liveTexts(false); }));
       B.appendChild(slider('Rotate', 0, 360, Math.round(((t.rot || 0) % 360 + 360) % 360), v => { const x = curSticker(); if (!x) return; for (const q of [0, 90, 180, 270, 360]) if (Math.abs(v - q) <= 3) v = q; x.rot = v % 360; liveTexts(false); }));
       const q = mk('div', 'qline');
       const cp = mk('button', 'pill soft', 'Duplicate'); cp.onclick = () => { const c = JSON.parse(JSON.stringify(t)); c.x = clamp(c.x + 0.03, 0, 1); c.y = clamp(c.y + 0.03, 0, 1); S.texts.push(c); S.sel = S.texts.length - 1; buzz(); drawTexts(); buildSheet(); };

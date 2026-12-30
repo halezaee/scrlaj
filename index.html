@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="sj-build" content="1798622611">
+<meta name="sj-build" content="1798624419">
 <meta name="sj-native" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="author" content="Hale Irwin">
@@ -512,6 +512,12 @@ html body #intro,html body header.top,html body #dock,html body #pager,html body
 
 .ph-card{background:#FFFFFF!important;color:#1A1A1A!important;font-family:FlUI,'Segoe UI',system-ui,sans-serif!important;font-style:normal!important;font-weight:600!important;box-shadow:0 2px 8px rgba(0,0,0,.08)!important}
 .ph-t,.ph-sub{font-family:FlUI,'Segoe UI',system-ui,sans-serif!important;font-style:normal!important}
+
+/* save quality: equal buttons (Hale 2026-12-30) */
+.qline.qgrid{display:grid!important;grid-template-columns:64px repeat(3,1fr);gap:8px;align-items:center}
+.qline.qgrid>span{font-weight:600}
+.qline.qgrid .qb{width:100%!important;min-width:0!important;height:48px!important;padding:0 6px!important;margin:0!important;white-space:nowrap;font-size:14px!important;display:flex;align-items:center;justify-content:center;flex:none!important}
+.qline.qgrid .qb.on{background:#FFF4DC!important;border:2px solid #FFB020!important;font-weight:600!important;color:#1A1A1A!important}
 
 </style>
 </head>
@@ -1846,7 +1852,7 @@ function stageDown(e) {
   if (e.target.dataset && e.target.dataset.grab != null) {
     const i = +e.target.dataset.grab; S.sel = i; const t = S.texts[i]; const { W, H } = canvasSize();
     const c = { x: t.x * W, y: t.y * H }; const p = toLogical(e.clientX, e.clientY);
-    G = { type: 'tsize', i, c, d0: Math.max(1, dist(c, p)), s0: t.size }; return;
+    G = { type: 'tsize', i, c, d0: Math.max(1, dist(c, p)), s0: t.size, a0: Math.atan2(p.y - c.y, p.x - c.x), r0: t.rot || 0 }; return;
   }
   if (e.target.dataset && e.target.dataset.h && stFreeItem(+e.target.dataset.hi)) { G = { type: 'fres', i: +e.target.dataset.hi, h: e.target.dataset.h, last: toLogical(e.clientX, e.clientY) }; buzz(); return; }
   if (tx) {
@@ -1886,7 +1892,7 @@ function stageMove(e) {
     const it = S.items[G.i]; it.crop.z = clamp(G.z0 * dist(pts[0], pts[1]) / G.d0, 1, 6); drawBoard(); return;
   }
   if (G.type === 'fpinch' && pts.length >= 2) { const a = pts[0], b = pts[1]; stPinch(G.i, dist(a, b) / G.d0, (Math.atan2(b.y - a.y, b.x - a.x) - G.a0) * 180 / Math.PI); drawBoard(); return; }
-  if (G.type === 'tpinch' && pts.length >= 2) { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(pts[0], pts[1]) / G.d0, t.stk ? 1 : 2, t.stk ? 70 : 45); if (t.stk) { let r = G.r0 + (Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) - G.a0) * 180 / Math.PI; r = ((r % 360) + 360) % 360; for (const q of [0, 90, 180, 270, 360]) if (Math.abs(r - q) <= 3) r = q % 360; t.rot = Math.round(r); } liveTexts(true); return; }
+  if (G.type === 'tpinch' && pts.length >= 2) { const t = S.texts[G.i]; t.size = t.stk ? stkClamp(t, G.s0 * dist(pts[0], pts[1]) / G.d0) : clamp(G.s0 * dist(pts[0], pts[1]) / G.d0, 2, 45); if (t.stk) { let r = G.r0 + (Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) - G.a0) * 180 / Math.PI; r = ((r % 360) + 360) % 360; for (const q of [0, 90, 180, 270, 360]) if (Math.abs(r - q) <= 3) r = q % 360; t.rot = Math.round(r); } liveTexts(true); return; }
   if (G.type === 'vzoom' && pts.length >= 2) {
     const v = S.view; const m = mid(pts[0], pts[1]); v.z = clamp(G.z0 * dist(pts[0], pts[1]) / G.d0, 1, 8);
     if (v.z <= 1.01) { v.z = 1; v.x = 0; v.y = 0; } else { v.x = m.x - G.C0.x - v.z * G.q.x; v.y = m.y - G.C0.y - v.z * G.q.y; }
@@ -1906,7 +1912,7 @@ function stageMove(e) {
     t.x = clamp(t.x + (p.x - G.last.x) / W, 0, 1); t.y = clamp(t.y + (p.y - G.last.y) / H, 0, 1); G.last = p;
     if (Math.hypot(e.clientX - G.start.x, e.clientY - G.start.y) > 6) G.moved = true; liveTexts(false); return;
   }
-  if (G.type === 'tsize') { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(G.c, p) / G.d0, 2, 45); liveTexts(true); return; }
+  if (G.type === 'tsize') { const t = S.texts[G.i]; if (t.stk) { t.size = stkClamp(t, G.s0 * dist(G.c, p) / G.d0); let r = G.r0 + (Math.atan2(p.y - G.c.y, p.x - G.c.x) - G.a0) * 180 / Math.PI; r = ((r % 360) + 360) % 360; for (const q of [0, 90, 180, 270, 360]) if (Math.abs(r - q) <= 3) r = q % 360; t.rot = Math.round(r); } else t.size = clamp(G.s0 * dist(G.c, p) / G.d0, 2, 45); liveTexts(true); return; }
   if (G.type === 'presize') { stResize(G.i, p, G.ar); drawBoard(); return; }
   if (G.type === 'fres') { stDragHandle(G, p.x - G.last.x, p.y - G.last.y); G.last = p; drawBoard(); return; }
   if (G.type === 'tile') {
@@ -1943,6 +1949,7 @@ function stageUp(e) {
     if (g.type === 'tmove' && !g.moved && (S.texts[g.i] && S.texts[g.i].stk ? sheetName !== 'stickers' : g.was && sheetName !== 'move')) openSheet(S.texts[g.i] && S.texts[g.i].stk ? 'stickers' : 'text');
     else syncTextSheet();
   }
+  if ((g.type === 'tsize' || g.type === 'tpinch') && S.texts[g.i] && S.texts[g.i].stk && sheetName === 'stickers') buildSheet();
   if (g.type === 'tile' && !g.moved && sheetName === 'swap') swapTap(g.i);
   else if (g.type === 'tile' && !g.moved && S.sel >= 0) { S.sel = -1; drawTexts(); syncTextSheet(); }
   if (g.type === 'div' || g.type === 'tile' || g.type === 'zoom' || g.type === 'presize' || g.type === 'fres' || g.type === 'fpinch') invalidateSample();
@@ -2392,23 +2399,20 @@ const SHEETS = {
     B.appendChild(r);
     const n = mk('div', 'hint2'); n.textContent = 'Videos with sound on are mixed into the saved video.'; B.appendChild(n);
   },
-  quality(B) {
+  quality(B) { // Hale 2026-12-30: short labels, equal buttons, no details
     const slides = S.mode === 'slides';
-    const q1 = mk('div', 'qline'); q1.appendChild(Object.assign(mk('span'), { textContent: slides ? 'Photo slides' : 'Photo' }));
-    PHOTO_Q.forEach(q => { const b = mk('button', 'pill soft' + (S.pq === q.v ? ' on' : '')); b.innerHTML = (slides ? q.slide + ' px' : q.name) + '<small>' + (slides ? q.name + ' · ' + q.sub : q.sub) + '</small>'; b.onclick = () => { S.pq = q.v; buildSheet(); }; q1.appendChild(b); });
+    const q1 = mk('div', 'qline qgrid'); q1.appendChild(Object.assign(mk('span'), { textContent: 'Photo' }));
+    PHOTO_Q.forEach(q => { const b = mk('button', 'pill soft qb' + (S.pq === q.v ? ' on' : '')); b.textContent = q.name + ' · ' + q.sub; b.onclick = () => { S.pq = q.v; buildSheet(); }; q1.appendChild(b); });
     B.appendChild(q1);
-    const q2 = mk('div', 'qline'); q2.appendChild(Object.assign(mk('span'), { textContent: slides ? 'Video slides' : 'Video' }));
-    VIDEO_Q.forEach(q => { const b = mk('button', 'pill soft' + (S.vq === q.v ? ' on' : '')); b.innerHTML = (slides ? (q.v === 2160 ? 2160 : q.v) + ' px' : q.name) + '<small>' + (slides ? q.name : '') + (slides ? ' · ' : '') + q.sub + '</small>'; b.onclick = () => { S.vq = q.v; buildSheet(); }; q2.appendChild(b); });
+    const q2 = mk('div', 'qline qgrid'); q2.appendChild(Object.assign(mk('span'), { textContent: 'Video' }));
+    VIDEO_Q.forEach(q => { const b = mk('button', 'pill soft qb' + (S.vq === q.v ? ' on' : '')); b.textContent = q.name; b.onclick = () => { S.vq = q.v; buildSheet(); }; q2.appendChild(b); });
     B.appendChild(q2);
-    const n = mk('div', 'hint2');
-    n.textContent = (slides ? 'Each slide saves as its own file, in order, into the SCRLAJ album. ' : '') + 'Videos save as 1080p MP4 (H.264, 30 fps, AAC sound) that plays on every phone.' + (HOST ? '' : ' On iPhone and the web, video slides save as still pictures.');
-    B.appendChild(n);
   },
   text(B) { buildTextSheet(B); },
   stickers(B) { // Hale 2026-12-30
     const t = curSticker();
     if (t) {
-      B.appendChild(slider('Size', 1, 60, Math.round(t.size * 10) / 10, v => { const x = curSticker(); if (!x) return; x.size = v; liveTexts(false); }));
+      B.appendChild(slider('Size', 64, 2400, stkPx(t), v => { const x = curSticker(); if (!x) return; x.size = stkFromPx(x, v); liveTexts(false); }));
       B.appendChild(slider('Rotate', 0, 360, Math.round(((t.rot || 0) % 360 + 360) % 360), v => { const x = curSticker(); if (!x) return; for (const q of [0, 90, 180, 270, 360]) if (Math.abs(v - q) <= 3) v = q; x.rot = v % 360; liveTexts(false); }));
       const q = mk('div', 'qline');
       const cp = mk('button', 'pill soft', 'Duplicate'); cp.onclick = () => { const c = JSON.parse(JSON.stringify(t)); c.x = clamp(c.x + 0.03, 0, 1); c.y = clamp(c.y + 0.03, 0, 1); S.texts.push(c); S.sel = S.texts.length - 1; buzz(); drawTexts(); buildSheet(); };
@@ -3473,6 +3477,11 @@ var STK = [
 var STKIMG = {};
 STK.forEach(s => { const im = new Image(); im.decoding = 'async'; im.src = s.src; STKIMG[s.id] = im; });
 function stkOf(t) { return t && t.stk ? STK.find(s => s.id === t.stk) : null; }
+// Hale 2026-12-30: sticker size in output px (longest side, 1080-wide slide); smallest 64 px
+function stkLongK(t) { const s = stkOf(t); const ar = (s && s.ar) || 1; return 40 * Math.max(1, 1 / ar) * 1.08; } // px per size unit
+function stkPx(t) { return Math.round(t.size * stkLongK(t)); }
+function stkFromPx(t, px) { return clamp(px, 64, 2400) / stkLongK(t); }
+function stkClamp(t, size) { return stkFromPx(t, size * stkLongK(t)); }
 function stkSize(t, W) { const s = stkOf(t); const w = t.size * 40; return { w, h: w / ((s && s.ar) || 1) }; } // logical px
 function stkDraw(x, t, e, ox, W, H) {
   const im = STKIMG[t.stk]; if (!im || !im.naturalWidth) return; const z = stkSize(t);

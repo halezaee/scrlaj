@@ -40,7 +40,7 @@ function stageDown(e) {
   if (e.target.dataset && e.target.dataset.grab != null) {
     const i = +e.target.dataset.grab; S.sel = i; const t = S.texts[i]; const { W, H } = canvasSize();
     const c = { x: t.x * W, y: t.y * H }; const p = toLogical(e.clientX, e.clientY);
-    G = { type: 'tsize', i, c, d0: Math.max(1, dist(c, p)), s0: t.size }; return;
+    G = { type: 'tsize', i, c, d0: Math.max(1, dist(c, p)), s0: t.size, a0: Math.atan2(p.y - c.y, p.x - c.x), r0: t.rot || 0 }; return;
   }
   if (e.target.dataset && e.target.dataset.h && stFreeItem(+e.target.dataset.hi)) { G = { type: 'fres', i: +e.target.dataset.hi, h: e.target.dataset.h, last: toLogical(e.clientX, e.clientY) }; buzz(); return; }
   if (tx) {
@@ -80,7 +80,7 @@ function stageMove(e) {
     const it = S.items[G.i]; it.crop.z = clamp(G.z0 * dist(pts[0], pts[1]) / G.d0, 1, 6); drawBoard(); return;
   }
   if (G.type === 'fpinch' && pts.length >= 2) { const a = pts[0], b = pts[1]; stPinch(G.i, dist(a, b) / G.d0, (Math.atan2(b.y - a.y, b.x - a.x) - G.a0) * 180 / Math.PI); drawBoard(); return; }
-  if (G.type === 'tpinch' && pts.length >= 2) { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(pts[0], pts[1]) / G.d0, t.stk ? 1 : 2, t.stk ? 70 : 45); if (t.stk) { let r = G.r0 + (Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) - G.a0) * 180 / Math.PI; r = ((r % 360) + 360) % 360; for (const q of [0, 90, 180, 270, 360]) if (Math.abs(r - q) <= 3) r = q % 360; t.rot = Math.round(r); } liveTexts(true); return; }
+  if (G.type === 'tpinch' && pts.length >= 2) { const t = S.texts[G.i]; t.size = t.stk ? stkClamp(t, G.s0 * dist(pts[0], pts[1]) / G.d0) : clamp(G.s0 * dist(pts[0], pts[1]) / G.d0, 2, 45); if (t.stk) { let r = G.r0 + (Math.atan2(pts[1].y - pts[0].y, pts[1].x - pts[0].x) - G.a0) * 180 / Math.PI; r = ((r % 360) + 360) % 360; for (const q of [0, 90, 180, 270, 360]) if (Math.abs(r - q) <= 3) r = q % 360; t.rot = Math.round(r); } liveTexts(true); return; }
   if (G.type === 'vzoom' && pts.length >= 2) {
     const v = S.view; const m = mid(pts[0], pts[1]); v.z = clamp(G.z0 * dist(pts[0], pts[1]) / G.d0, 1, 8);
     if (v.z <= 1.01) { v.z = 1; v.x = 0; v.y = 0; } else { v.x = m.x - G.C0.x - v.z * G.q.x; v.y = m.y - G.C0.y - v.z * G.q.y; }
@@ -100,7 +100,7 @@ function stageMove(e) {
     t.x = clamp(t.x + (p.x - G.last.x) / W, 0, 1); t.y = clamp(t.y + (p.y - G.last.y) / H, 0, 1); G.last = p;
     if (Math.hypot(e.clientX - G.start.x, e.clientY - G.start.y) > 6) G.moved = true; liveTexts(false); return;
   }
-  if (G.type === 'tsize') { const t = S.texts[G.i]; t.size = clamp(G.s0 * dist(G.c, p) / G.d0, 2, 45); liveTexts(true); return; }
+  if (G.type === 'tsize') { const t = S.texts[G.i]; if (t.stk) { t.size = stkClamp(t, G.s0 * dist(G.c, p) / G.d0); let r = G.r0 + (Math.atan2(p.y - G.c.y, p.x - G.c.x) - G.a0) * 180 / Math.PI; r = ((r % 360) + 360) % 360; for (const q of [0, 90, 180, 270, 360]) if (Math.abs(r - q) <= 3) r = q % 360; t.rot = Math.round(r); } else t.size = clamp(G.s0 * dist(G.c, p) / G.d0, 2, 45); liveTexts(true); return; }
   if (G.type === 'presize') { stResize(G.i, p, G.ar); drawBoard(); return; }
   if (G.type === 'fres') { stDragHandle(G, p.x - G.last.x, p.y - G.last.y); G.last = p; drawBoard(); return; }
   if (G.type === 'tile') {
@@ -137,6 +137,7 @@ function stageUp(e) {
     if (g.type === 'tmove' && !g.moved && (S.texts[g.i] && S.texts[g.i].stk ? sheetName !== 'stickers' : g.was && sheetName !== 'move')) openSheet(S.texts[g.i] && S.texts[g.i].stk ? 'stickers' : 'text');
     else syncTextSheet();
   }
+  if ((g.type === 'tsize' || g.type === 'tpinch') && S.texts[g.i] && S.texts[g.i].stk && sheetName === 'stickers') buildSheet();
   if (g.type === 'tile' && !g.moved && sheetName === 'swap') swapTap(g.i);
   else if (g.type === 'tile' && !g.moved && S.sel >= 0) { S.sel = -1; drawTexts(); syncTextSheet(); }
   if (g.type === 'div' || g.type === 'tile' || g.type === 'zoom' || g.type === 'presize' || g.type === 'fres' || g.type === 'fpinch') invalidateSample();

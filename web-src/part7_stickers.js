@@ -21,6 +21,11 @@ var STK = [
 var STKIMG = {};
 STK.forEach(s => { const im = new Image(); im.decoding = 'async'; im.src = s.src; STKIMG[s.id] = im; });
 function stkOf(t) { return t && t.stk ? STK.find(s => s.id === t.stk) : null; }
+// Hale 2026-12-30: sticker size in output px (longest side, 1080-wide slide); smallest 64 px
+function stkLongK(t) { const s = stkOf(t); const ar = (s && s.ar) || 1; return 40 * Math.max(1, 1 / ar) * 1.08; } // px per size unit
+function stkPx(t) { return Math.round(t.size * stkLongK(t)); }
+function stkFromPx(t, px) { return clamp(px, 64, 2400) / stkLongK(t); }
+function stkClamp(t, size) { return stkFromPx(t, size * stkLongK(t)); }
 function stkSize(t, W) { const s = stkOf(t); const w = t.size * 40; return { w, h: w / ((s && s.ar) || 1) }; } // logical px
 function stkDraw(x, t, e, ox, W, H) {
   const im = STKIMG[t.stk]; if (!im || !im.naturalWidth) return; const z = stkSize(t);
