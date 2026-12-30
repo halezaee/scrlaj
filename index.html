@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="sj-build" content="1798645387">
+<meta name="sj-build" content="1798646147">
 <meta name="sj-native" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="author" content="Hale Irwin">
@@ -524,15 +524,16 @@ html body #intro,html body header.top,html body #dock,html body #pager,html body
 .stkcat{flex:none;border:0;border-radius:999px;padding:7px 14px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);color:#1A1A1A;font:600 13px FlUI,'Segoe UI',system-ui,sans-serif}
 .stkcat.on{background:#FFB020;box-shadow:none}
 
-/* Tools 2026-12-30 (Hale): bigger buttons, one sideways-scrolling row; landscape keeps the grid */
+/* Tools 2026-12-30 (Hale): all tools fit in ONE row, as big as the width allows; landscape keeps the grid */
+body.m-slides .tool[data-t=styles]{display:flex!important}
 @media (orientation:portrait),(max-aspect-ratio:5/4){
-  #dock{flex-basis:112px}
-  #toolRow{justify-content:flex-start!important;gap:4px!important;padding:0 12px!important;overflow-x:auto!important;scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 28px),transparent 100%)}
-  #toolRow::after{content:'';flex:0 0 8px}
-  .tool{flex:0 0 74px!important;max-width:none!important;width:74px!important;gap:7px!important;font-size:12.5px!important;letter-spacing:0!important;scroll-snap-align:start}
-  .tool i{width:58px!important;height:58px!important;border-radius:12px!important}
-  .tool i svg{width:28px!important;height:28px!important}
-  .tool .tt{font-size:26px!important}
+  #dock{flex-basis:108px}
+  #toolRow{justify-content:space-between!important;gap:0!important;padding:0 6px!important;overflow:hidden!important;-webkit-mask-image:none!important;mask-image:none!important}
+  #toolRow::after{display:none}
+  .tool{flex:1 1 0!important;min-width:0!important;max-width:84px!important;width:auto!important;gap:6px!important;font-size:min(12.5px,3.1vw)!important;letter-spacing:-.2px!important;padding:0 2px!important}
+  .tool i{width:calc(100% - 4px)!important;max-width:60px!important;height:auto!important;aspect-ratio:1/1;border-radius:12px!important}
+  .tool i svg{width:46%!important;height:auto!important;max-width:28px;aspect-ratio:1/1}
+  .tool .tt{font-size:min(26px,6.4vw)!important}
 }
 @media (orientation:landscape) and (min-aspect-ratio:5/4){.tool i{width:58px!important;height:58px!important;border-radius:12px!important}.tool i svg{width:28px!important;height:28px!important}.tool{font-size:12.5px!important}}
 /* Layers buttons on the light theme (Hale bug 2026-12-30): light buttons, dark arrows */
@@ -604,7 +605,6 @@ html body #intro,html body header.top,html body #dock,html body #pager,html body
       <button class="tool" data-t="slides"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M6.75 3A4.75 4.75 0 0 0 2 7.75v7C2 15.99 3 17 4.25 17h.25v-1.5h-.25a.75.75 0 0 1-.75-.75v-7c0-1.8 1.46-3.25 3.25-3.25h10c.41 0 .75.34.75.75v.25H19v-.25C19 4.01 18 3 16.75 3zm1 3.5c-1.24 0-2.25 1-2.25 2.25v9.5c0 1.24 1 2.25 2.25 2.25h12c1.24 0 2.25-1 2.25-2.25v-9.5c0-1.24-1-2.25-2.25-2.25zM7 8.75c0-.41.34-.75.75-.75h12c.41 0 .75.34.75.75v9.5c0 .41-.34.75-.75.75h-12a.75.75 0 0 1-.75-.75z"/></svg></i>Slides</button>
       <button class="tool" data-t="layout"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M8.75 13C9.99 13 11 14 11 15.25v3.5C11 19.99 10 21 8.75 21h-3.5C4.01 21 3 20 3 18.75v-3.5C3 14.01 4 13 5.25 13zm10 0c1.24 0 2.25 1 2.25 2.25v3.5c0 1.24-1 2.25-2.25 2.25h-3.5C14.01 21 13 20 13 18.75v-3.5c0-1.24 1-2.25 2.25-2.25zm-10 1.5h-3.5a.75.75 0 0 0-.75.75v3.5c0 .41.34.75.75.75h3.5c.41 0 .75-.34.75-.75v-3.5a.75.75 0 0 0-.75-.75m10 0h-3.5a.75.75 0 0 0-.75.75v3.5c0 .41.34.75.75.75h3.5c.41 0 .75-.34.75-.75v-3.5a.75.75 0 0 0-.75-.75M8.75 3C9.99 3 11 4 11 5.25v3.5C11 9.99 10 11 8.75 11h-3.5C4.01 11 3 10 3 8.75v-3.5C3 4.01 4 3 5.25 3zm10 0C19.99 3 21 4 21 5.25v3.5C21 9.99 20 11 18.75 11h-3.5C14.01 11 13 10 13 8.75v-3.5C13 4.01 14 3 15.25 3zm-10 1.5h-3.5a.75.75 0 0 0-.75.75v3.5c0 .41.34.75.75.75h3.5c.41 0 .75-.34.75-.75v-3.5a.75.75 0 0 0-.75-.75m10 0h-3.5a.75.75 0 0 0-.75.75v3.5c0 .41.34.75.75.75h3.5c.41 0 .75-.34.75-.75v-3.5a.75.75 0 0 0-.75-.75"/></svg></i>Layout</button>
       <button class="tool" data-t="borders"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.75A2.75 2.75 0 0 1 5.75 3h12.5A2.75 2.75 0 0 1 21 5.75v12.5A2.75 2.75 0 0 1 18.25 21H5.75A2.75 2.75 0 0 1 3 18.25zm9.75 13.75h5.5c.69 0 1.25-.56 1.25-1.25v-5.5h-6.75zm-1.5-6.75H4.5v5.5c0 .69.56 1.25 1.25 1.25h5.5zm1.5-1.5h6.75v-5.5c0-.69-.56-1.25-1.25-1.25h-5.5zm-1.5-6.75h-5.5c-.69 0-1.25.56-1.25 1.25v5.5h6.75z"/></svg></i>Borders</button>
-      <button class="tool" data-t="bg"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M11.34 13c-.19.4-.34.88-.34 1.38 0 .73.29 1.42.77 1.9a2.4 2.4 0 0 0 1.73.72c1.47 0 2.5-1.23 2.5-2.62 0-.5-.15-.98-.34-1.39q-.31-.63-.68-1.13c-.23-.33-.47-.61-.64-.81l-.31-.33a.75.75 0 0 0-1.06 0l-.3.33q-.29.31-.65.8-.38.52-.68 1.14m2.43-.27q.31.44.52.89.22.46.21.76c0 .69-.48 1.12-1 1.12q-.4 0-.68-.28-.31-.3-.32-.84 0-.3.2-.76a6 6 0 0 1 .8-1.24zM6.75 1a.75.75 0 0 0-.75.75v1.76l-.1.08-4.24 4.25a2 2 0 0 0 0 2.82L5.2 14.2a2 2 0 0 0 2.83 0l4.24-4.24a2 2 0 0 0 0-2.83L8.73 3.59a2 2 0 0 0-1.23-.57V1.75A.75.75 0 0 0 6.75 1M6 5.62v.63a.75.75 0 1 0 1.5 0V4.54a1 1 0 0 1 .17.11l3.54 3.54q.13.14.14.31H3.12zm.26 7.52L3.13 10h6.97l-3.13 3.13a.5.5 0 0 1-.71 0M2 17.5v-5.09l1.5 1.5v3.59a1 1 0 0 0 1 1h15a1 1 0 0 0 1-1v-11a1 1 0 0 0-1-1h-7.44L10.56 4h8.94A2.5 2.5 0 0 1 22 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 17.5"/></svg></i>Backdrop</button>
       <button class="tool" data-t="swap"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="m14.78 2.22 4.5 4.5c.26.26.29.68.07.97l-.07.08-4.5 4.5a.75.75 0 0 1-1.13-.97l.07-.08L16.94 8H5.24a.75.75 0 0 1-.74-.65v-.1c0-.38.27-.7.64-.75h11.8l-3.22-3.22a.75.75 0 0 1-.07-.98l.07-.08a.75.75 0 0 1 .98-.07zl4.5 4.5zm4.72 14.43v.1c0 .38-.28.7-.64.74l-.1.01H7.06l3.22 3.22c.27.27.3.68.08.98l-.08.08a.75.75 0 0 1-.97.07l-.09-.07-4.5-4.5a.75.75 0 0 1-.07-.97l.07-.09 4.5-4.5a.75.75 0 0 1 1.14.98l-.08.08L7.07 16h11.69c.38 0 .7.28.74.65v.1z"/></svg></i>Swap</button>
       <button class="tool" data-t="styles"><i><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M14.03 2.78c1.47-.4 2.98.48 3.37 1.94l2.72 10.14a2.75 2.75 0 0 1-1.94 3.37l-6.28 1.69a2.75 2.75 0 0 1-3.37-1.95L5.8 7.83a2.75 2.75 0 0 1 1.95-3.37zM5.8 11.66l1.76 6.57q.29 1.02 1 1.71l-.44-.02a2.75 2.75 0 0 1-2.6-2.9zm8.62-7.43L8.14 5.9c-.66.18-1.06.86-.88 1.53l2.72 10.14c.18.67.86 1.06 1.53.89l6.28-1.69c.66-.17 1.06-.86.88-1.53L15.95 5.11a1.25 1.25 0 0 0-1.53-.88m-9.54 5.95-.36 6.8q-.05 1.06.43 1.94l-.42-.16a2.75 2.75 0 0 1-1.58-3.56zm4.86-3.15a1 1 0 1 1 .52 1.94 1 1 0 0 1-.52-1.94"/></svg></i>Styles</button>
       <button class="tool" data-t="text"><i><b class="tt">T</b></i>Text</button>
@@ -1092,10 +1092,33 @@ function stFxIcon(id) { // a small picture of the style, drawn by its own placer
 
 /* ---------- a picture as the background (Hale 2026-12-29): collage + slides, covers the whole canvas ---------- */
 function setBgImg(v) { /* old picture kept for undo */ S.bgImg = v; invalidateSample(); drawBoard(); }
+/* blurred background picture (Hale 2026-12-30): S.bgBlur 0..30, the same blur for every background picture.
+   Made once per picture + amount at up to 1600 px; canvas filter where it works, else a soft down-and-up scale. */
+const BLUR_CACHE = new Map();
+function bgSrc(img) {
+  const amt = +S.bgBlur || 0; if (!amt || !img || !img.naturalWidth) return img;
+  const key = amt; let m = BLUR_CACHE.get(img); if (m && m.amt === key) return m.c;
+  const w0 = img.naturalWidth, h0 = img.naturalHeight, s = Math.min(1, 1600 / Math.max(w0, h0));
+  const w = Math.max(2, Math.round(w0 * s)), h = Math.max(2, Math.round(h0 * s)); const px = amt / 1000 * Math.max(w, h);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+  let ok = false;
+  try { if ('filter' in x) { const pad = px * 2; x.filter = 'blur(' + px.toFixed(1) + 'px)'; x.drawImage(img, -pad, -pad, w + 2 * pad, h + 2 * pad); x.filter = 'none'; ok = true; } } catch (er) { ok = false; }
+  if (!ok) { // fallback: shrink hard, then scale back up with smoothing (twice, for a softer look)
+    const k = Math.max(2, Math.round(px)); const t = document.createElement('canvas'); t.width = Math.max(1, Math.round(w / k)); t.height = Math.max(1, Math.round(h / k));
+    const tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(img, 0, 0, t.width, t.height);
+    x.imageSmoothingQuality = 'high'; x.drawImage(t, 0, 0, w, h); tx.drawImage(c, 0, 0, t.width, t.height); x.drawImage(t, 0, 0, w, h);
+  }
+  BLUR_CACHE.set(img, { amt: key, c }); return c;
+}
+function bgBlurUrl(b) { // preview of the collage background picture as CSS
+  if (!b || !(+S.bgBlur)) return b && b.url;
+  if (b._bu && b._ba === S.bgBlur) return b._bu;
+  const c = bgSrc(b.img); try { b._bu = c.toDataURL('image/jpeg', 0.85); b._ba = S.bgBlur; } catch (er) { return b.url; } return b._bu;
+}
 function drawBgImg(x, e, ox, W, H) {
   const b = S.bgImg; if (!b || !b.img || !b.img.naturalWidth) return;
   const ar = b.img.naturalWidth / b.img.naturalHeight; let w = W, h = W / ar; if (h < H) { h = H; w = H * ar; }
-  try { x.drawImage(b.img, ((W - w) / 2 - ox) * e, (H - h) / 2 * e, w * e, h * e); } catch (er) { hlog('bg picture ' + er); }
+  try { x.drawImage(bgSrc(b.img), ((W - w) / 2 - ox) * e, (H - h) / 2 * e, w * e, h * e); } catch (er) { hlog('bg picture ' + er); }
 }
 document.addEventListener('DOMContentLoaded', () => {});
 /* ---------- each slide has its own background (Hale 2026-12-30): S.slideBg[k] = { c, img, url } ---------- */
@@ -1109,7 +1132,7 @@ function slBgPaint(x, e, ox, W, H) {
     x.save(); x.beginPath(); x.rect((X - ox) * e, 0, sw * e, H * e); x.clip();
     x.fillStyle = b.c || S.bg; x.fillRect((X - ox) * e, 0, sw * e, H * e);
     if (b.img && b.img.naturalWidth) { const ar = b.img.naturalWidth / b.img.naturalHeight; let w = sw, h = sw / ar; if (h < H) { h = H; w = H * ar; }
-      try { x.drawImage(b.img, (X + (sw - w) / 2 - ox) * e, (H - h) / 2 * e, w * e, h * e); } catch (er) { hlog('slide bg ' + er); } }
+      try { x.drawImage(bgSrc(b.img), (X + (sw - w) / 2 - ox) * e, (H - h) / 2 * e, w * e, h * e); } catch (er) { hlog('slide bg ' + er); } }
     x.restore();
   }
 }
@@ -1126,7 +1149,7 @@ function slBgPaint(x, e, ox, W, H) {
         const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); c.width = c.height = 1; if (blob) { url = URL.createObjectURL(blob); URL.revokeObjectURL(src); } }
       const img = await loadImage(url); if (!S.gap && !stOn()) S.gap = 24;
       if (S.mode === 'slides') { const k = clamp(S.bgTarget || 0, 0, S.slides - 1); slBgSet(k, Object.assign({}, slBgOf(k), { img, url })); } else setBgImg({ img, url }); buzz();
-      if (typeof buildSheet === 'function' && sheetName === 'bg') buildSheet();
+      if (typeof buildSheet === 'function' && (sheetName === 'bg' || sheetName === 'styles')) buildSheet();
     } catch (er) { hlog('bg pick ' + er); note("Couldn't open that picture"); }
     finally { wait(false); }
   });
@@ -1324,7 +1347,7 @@ const ICON = {
 function soundIcon(on, dark) { const s = on ? ICON.on : ICON.off; return dark ? s.replace('#fff', 'currentColor') : s; }
 
 const S = {
-  mode: 'collage', items: [], layout: 'random', seed: 1, ratio: '1:1', gap: 0, radius: 0, bstyle: 'solid', sstyle: 'none', free: null, bg: '#FFFFFF',
+  mode: 'collage', items: [], layout: 'random', seed: 1, ratio: '1:1', gap: 0, radius: 0, bstyle: 'solid', sstyle: 'none', free: null, bg: '#FFFFFF', bgBlur: 0,
   slides: 3, shape: '4:5', tree: null, texts: [], sel: -1, pq: 4000, vq: 1080, view: { z: 1, x: 0, y: 0 }
 };
 let uidSeq = 1, onEdit = false, busyNow = false;
@@ -1696,7 +1719,7 @@ function drawDeco(rects, W) { // border style layer under the tiles
 function drawBoard() {
   fitBoard();
   const { rects, W } = layoutRects(); drawBoard.last = rects;
-  board.style.background = S.bg; if (S.bgImg) { board.style.backgroundImage = 'url("' + S.bgImg.url + '")'; board.style.backgroundSize = 'cover'; board.style.backgroundPosition = 'center'; } board.classList.toggle('empty', !S.items.length); board.classList.toggle('pol', polOn());
+  board.style.background = S.bg; if (S.bgImg) { board.style.backgroundImage = 'url("' + bgBlurUrl(S.bgImg) + '")'; board.style.backgroundSize = 'cover'; board.style.backgroundPosition = 'center'; } board.classList.toggle('empty', !S.items.length); board.classList.toggle('pol', polOn());
   const keep = new Set();
   const prev = drawBoard.anim ? new Map(S.items.filter(it => it.tile.parentNode === board).map(it => [it.tile, [it.tile.offsetLeft, it.tile.offsetTop, it.tile.offsetWidth, it.tile.offsetHeight]])) : null;
   S.items.forEach((it, i) => {
@@ -2287,7 +2310,7 @@ function openSheet(name) {
   if (sheetName === 'swap' && name !== 'swap') swapEnd();
   sheetName = name; const dock = $('#dock'); dock.classList.add('open'); dock.classList.toggle('tall', name === 'text' || name === 'stickers');
   const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', move: 'Move text', styles: 'Styles', warp: 'Warp', layers: 'Layers', sound: 'Sound', quality: 'Save quality', swap: 'Swap', stickers: 'Stickers' };
-  $('#sheetTitle').textContent = titles[name] || '';
+  $('#sheetTitle').textContent = (name === 'styles' && S.mode === 'slides') ? 'Background' : (titles[name] || '');
   const q = name === 'quality'; $('#sheetDone').textContent = q ? 'Proceed' : 'Done'; $('#sheetCancel').style.display = q ? 'block' : 'none';
   buildSheet(); drawBoard(); setTimeout(drawBoard, 270);
 }
@@ -2348,6 +2371,10 @@ const LAYOUT_ICONS = {
   even: '<svg viewBox="0 0 52 52" fill="currentColor"><rect x="4" y="4" width="20" height="20" rx="3"/><rect x="28" y="4" width="20" height="20" rx="3"/><rect x="4" y="28" width="20" height="20" rx="3"/><rect x="28" y="28" width="20" height="20" rx="3"/></svg>',
   straight: '<svg viewBox="0 0 52 52" fill="currentColor"><rect x="4" y="4" width="26" height="20" rx="3"/><rect x="33" y="4" width="15" height="20" rx="3"/><rect x="4" y="28" width="13" height="20" rx="3"/><rect x="20" y="28" width="28" height="20" rx="3"/></svg>'
 };
+function bgBlurRow(B) { // blur for background pictures (Hale 2026-12-30)
+  const has = S.bgImg || (S.mode === 'slides' && S.slideBg && Object.values(S.slideBg).some(v => v && v.img)); if (!has) return;
+  let raf = 0; B.appendChild(slider('Blur', 0, 30, +S.bgBlur || 0, v => { S.bgBlur = v; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { invalidateSample(); drawBoard(); }); }));
+}
 const SHEETS = {
   slides(B) {
     const need = S.mode === 'slides' ? Math.max(2, ...S.items.map(it => (it.slide || 0) + 1)) : 2;
@@ -2398,7 +2425,7 @@ const SHEETS = {
       const q = mk('div', 'qline'); const a = mk('button', 'pill soft' + (cur.img ? ' on' : ''), cur.img ? 'Change picture' : 'Use a picture');
       a.onclick = () => $('#bgPick').click(); q.appendChild(a);
       if (cur.img) { const x = mk('button', 'pill soft', 'Remove picture'); x.onclick = () => { slBgSet(k, cur.c ? { c: cur.c } : null); buzz(); buildSheet(); }; q.appendChild(x); }
-      B.appendChild(q);
+      B.appendChild(q); bgBlurRow(B);
       const n = mk('div', 'hint2'); n.textContent = isVideoSlide(k) ? 'A video fills this slide.' : 'Pick a slide, then its colour or picture.'; B.appendChild(n);
       return;
     }
@@ -2409,7 +2436,7 @@ const SHEETS = {
     const q = mk('div', 'qline'); const a = mk('button', 'pill soft' + (S.bgImg ? ' on' : ''), S.bgImg ? 'Change picture' : 'Use a picture');
     a.onclick = () => $('#bgPick').click(); q.appendChild(a);
     if (S.bgImg) { const x = mk('button', 'pill soft', 'Remove picture'); x.onclick = () => { setBgImg(null); buzz(); buildSheet(); }; q.appendChild(x); }
-    B.appendChild(q);
+    B.appendChild(q); bgBlurRow(B);
     if (!S.gap) { const n = mk('div', 'hint2'); n.textContent = 'Add some spacing in Borders to see the background between photos.'; B.appendChild(n); }
   },
   swap(B) {
@@ -2457,7 +2484,9 @@ const SHEETS = {
     B.appendChild(g);
     const n = mk('div', 'hint2'); n.textContent = 'Drag a sticker to move it. Pinch to resize and turn it. Newer stickers sit on top.'; B.appendChild(n);
   },
-  styles(B) { // slide styles (Hale 2026-12-28)
+  styles(B) { // slide styles (Hale 2026-12-28); Background lives here too (Hale 2026-12-30)
+    if (S.mode === 'slides') { SHEETS.bg(B); return; } // no styles in Slides: just the background
+    B.appendChild(lbl('Background')); SHEETS.bg(B); B.appendChild(lbl('Styles'));
     // slides: a style for every slide, or just for one (Hale 2026-12-29)
     let tgt = 'all';
     if (S.mode === 'slides') {

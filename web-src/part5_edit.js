@@ -40,7 +40,7 @@ function openSheet(name) {
   if (sheetName === 'swap' && name !== 'swap') swapEnd();
   sheetName = name; const dock = $('#dock'); dock.classList.add('open'); dock.classList.toggle('tall', name === 'text' || name === 'stickers');
   const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', move: 'Move text', styles: 'Styles', warp: 'Warp', layers: 'Layers', sound: 'Sound', quality: 'Save quality', swap: 'Swap', stickers: 'Stickers' };
-  $('#sheetTitle').textContent = titles[name] || '';
+  $('#sheetTitle').textContent = (name === 'styles' && S.mode === 'slides') ? 'Background' : (titles[name] || '');
   const q = name === 'quality'; $('#sheetDone').textContent = q ? 'Proceed' : 'Done'; $('#sheetCancel').style.display = q ? 'block' : 'none';
   buildSheet(); drawBoard(); setTimeout(drawBoard, 270);
 }
@@ -101,6 +101,10 @@ const LAYOUT_ICONS = {
   even: '<svg viewBox="0 0 52 52" fill="currentColor"><rect x="4" y="4" width="20" height="20" rx="3"/><rect x="28" y="4" width="20" height="20" rx="3"/><rect x="4" y="28" width="20" height="20" rx="3"/><rect x="28" y="28" width="20" height="20" rx="3"/></svg>',
   straight: '<svg viewBox="0 0 52 52" fill="currentColor"><rect x="4" y="4" width="26" height="20" rx="3"/><rect x="33" y="4" width="15" height="20" rx="3"/><rect x="4" y="28" width="13" height="20" rx="3"/><rect x="20" y="28" width="28" height="20" rx="3"/></svg>'
 };
+function bgBlurRow(B) { // blur for background pictures (Hale 2026-12-30)
+  const has = S.bgImg || (S.mode === 'slides' && S.slideBg && Object.values(S.slideBg).some(v => v && v.img)); if (!has) return;
+  let raf = 0; B.appendChild(slider('Blur', 0, 30, +S.bgBlur || 0, v => { S.bgBlur = v; cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { invalidateSample(); drawBoard(); }); }));
+}
 const SHEETS = {
   slides(B) {
     const need = S.mode === 'slides' ? Math.max(2, ...S.items.map(it => (it.slide || 0) + 1)) : 2;
@@ -151,7 +155,7 @@ const SHEETS = {
       const q = mk('div', 'qline'); const a = mk('button', 'pill soft' + (cur.img ? ' on' : ''), cur.img ? 'Change picture' : 'Use a picture');
       a.onclick = () => $('#bgPick').click(); q.appendChild(a);
       if (cur.img) { const x = mk('button', 'pill soft', 'Remove picture'); x.onclick = () => { slBgSet(k, cur.c ? { c: cur.c } : null); buzz(); buildSheet(); }; q.appendChild(x); }
-      B.appendChild(q);
+      B.appendChild(q); bgBlurRow(B);
       const n = mk('div', 'hint2'); n.textContent = isVideoSlide(k) ? 'A video fills this slide.' : 'Pick a slide, then its colour or picture.'; B.appendChild(n);
       return;
     }
@@ -162,7 +166,7 @@ const SHEETS = {
     const q = mk('div', 'qline'); const a = mk('button', 'pill soft' + (S.bgImg ? ' on' : ''), S.bgImg ? 'Change picture' : 'Use a picture');
     a.onclick = () => $('#bgPick').click(); q.appendChild(a);
     if (S.bgImg) { const x = mk('button', 'pill soft', 'Remove picture'); x.onclick = () => { setBgImg(null); buzz(); buildSheet(); }; q.appendChild(x); }
-    B.appendChild(q);
+    B.appendChild(q); bgBlurRow(B);
     if (!S.gap) { const n = mk('div', 'hint2'); n.textContent = 'Add some spacing in Borders to see the background between photos.'; B.appendChild(n); }
   },
   swap(B) {
@@ -210,7 +214,9 @@ const SHEETS = {
     B.appendChild(g);
     const n = mk('div', 'hint2'); n.textContent = 'Drag a sticker to move it. Pinch to resize and turn it. Newer stickers sit on top.'; B.appendChild(n);
   },
-  styles(B) { // slide styles (Hale 2026-12-28)
+  styles(B) { // slide styles (Hale 2026-12-28); Background lives here too (Hale 2026-12-30)
+    if (S.mode === 'slides') { SHEETS.bg(B); return; } // no styles in Slides: just the background
+    B.appendChild(lbl('Background')); SHEETS.bg(B); B.appendChild(lbl('Styles'));
     // slides: a style for every slide, or just for one (Hale 2026-12-29)
     let tgt = 'all';
     if (S.mode === 'slides') {

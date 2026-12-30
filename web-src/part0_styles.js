@@ -460,10 +460,33 @@ function stFxIcon(id) { // a small picture of the style, drawn by its own placer
 
 /* ---------- a picture as the background (Hale 2026-12-29): collage + slides, covers the whole canvas ---------- */
 function setBgImg(v) { /* old picture kept for undo */ S.bgImg = v; invalidateSample(); drawBoard(); }
+/* blurred background picture (Hale 2026-12-30): S.bgBlur 0..30, the same blur for every background picture.
+   Made once per picture + amount at up to 1600 px; canvas filter where it works, else a soft down-and-up scale. */
+const BLUR_CACHE = new Map();
+function bgSrc(img) {
+  const amt = +S.bgBlur || 0; if (!amt || !img || !img.naturalWidth) return img;
+  const key = amt; let m = BLUR_CACHE.get(img); if (m && m.amt === key) return m.c;
+  const w0 = img.naturalWidth, h0 = img.naturalHeight, s = Math.min(1, 1600 / Math.max(w0, h0));
+  const w = Math.max(2, Math.round(w0 * s)), h = Math.max(2, Math.round(h0 * s)); const px = amt / 1000 * Math.max(w, h);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
+  let ok = false;
+  try { if ('filter' in x) { const pad = px * 2; x.filter = 'blur(' + px.toFixed(1) + 'px)'; x.drawImage(img, -pad, -pad, w + 2 * pad, h + 2 * pad); x.filter = 'none'; ok = true; } } catch (er) { ok = false; }
+  if (!ok) { // fallback: shrink hard, then scale back up with smoothing (twice, for a softer look)
+    const k = Math.max(2, Math.round(px)); const t = document.createElement('canvas'); t.width = Math.max(1, Math.round(w / k)); t.height = Math.max(1, Math.round(h / k));
+    const tx = t.getContext('2d'); tx.imageSmoothingQuality = 'high'; tx.drawImage(img, 0, 0, t.width, t.height);
+    x.imageSmoothingQuality = 'high'; x.drawImage(t, 0, 0, w, h); tx.drawImage(c, 0, 0, t.width, t.height); x.drawImage(t, 0, 0, w, h);
+  }
+  BLUR_CACHE.set(img, { amt: key, c }); return c;
+}
+function bgBlurUrl(b) { // preview of the collage background picture as CSS
+  if (!b || !(+S.bgBlur)) return b && b.url;
+  if (b._bu && b._ba === S.bgBlur) return b._bu;
+  const c = bgSrc(b.img); try { b._bu = c.toDataURL('image/jpeg', 0.85); b._ba = S.bgBlur; } catch (er) { return b.url; } return b._bu;
+}
 function drawBgImg(x, e, ox, W, H) {
   const b = S.bgImg; if (!b || !b.img || !b.img.naturalWidth) return;
   const ar = b.img.naturalWidth / b.img.naturalHeight; let w = W, h = W / ar; if (h < H) { h = H; w = H * ar; }
-  try { x.drawImage(b.img, ((W - w) / 2 - ox) * e, (H - h) / 2 * e, w * e, h * e); } catch (er) { hlog('bg picture ' + er); }
+  try { x.drawImage(bgSrc(b.img), ((W - w) / 2 - ox) * e, (H - h) / 2 * e, w * e, h * e); } catch (er) { hlog('bg picture ' + er); }
 }
 document.addEventListener('DOMContentLoaded', () => {});
 /* ---------- each slide has its own background (Hale 2026-12-30): S.slideBg[k] = { c, img, url } ---------- */
@@ -477,7 +500,7 @@ function slBgPaint(x, e, ox, W, H) {
     x.save(); x.beginPath(); x.rect((X - ox) * e, 0, sw * e, H * e); x.clip();
     x.fillStyle = b.c || S.bg; x.fillRect((X - ox) * e, 0, sw * e, H * e);
     if (b.img && b.img.naturalWidth) { const ar = b.img.naturalWidth / b.img.naturalHeight; let w = sw, h = sw / ar; if (h < H) { h = H; w = H * ar; }
-      try { x.drawImage(b.img, (X + (sw - w) / 2 - ox) * e, (H - h) / 2 * e, w * e, h * e); } catch (er) { hlog('slide bg ' + er); } }
+      try { x.drawImage(bgSrc(b.img), (X + (sw - w) / 2 - ox) * e, (H - h) / 2 * e, w * e, h * e); } catch (er) { hlog('slide bg ' + er); } }
     x.restore();
   }
 }
@@ -494,7 +517,7 @@ function slBgPaint(x, e, ox, W, H) {
         const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); c.width = c.height = 1; if (blob) { url = URL.createObjectURL(blob); URL.revokeObjectURL(src); } }
       const img = await loadImage(url); if (!S.gap && !stOn()) S.gap = 24;
       if (S.mode === 'slides') { const k = clamp(S.bgTarget || 0, 0, S.slides - 1); slBgSet(k, Object.assign({}, slBgOf(k), { img, url })); } else setBgImg({ img, url }); buzz();
-      if (typeof buildSheet === 'function' && sheetName === 'bg') buildSheet();
+      if (typeof buildSheet === 'function' && (sheetName === 'bg' || sheetName === 'styles')) buildSheet();
     } catch (er) { hlog('bg pick ' + er); note("Couldn't open that picture"); }
     finally { wait(false); }
   });

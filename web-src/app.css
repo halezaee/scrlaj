@@ -474,15 +474,16 @@ html body #intro,html body header.top,html body #dock,html body #pager,html body
 .stkcat{flex:none;border:0;border-radius:999px;padding:7px 14px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12);color:#1A1A1A;font:600 13px FlUI,'Segoe UI',system-ui,sans-serif}
 .stkcat.on{background:#FFB020;box-shadow:none}
 
-/* Tools 2026-12-30 (Hale): bigger buttons, one sideways-scrolling row; landscape keeps the grid */
+/* Tools 2026-12-30 (Hale): all tools fit in ONE row, as big as the width allows; landscape keeps the grid */
+body.m-slides .tool[data-t=styles]{display:flex!important}
 @media (orientation:portrait),(max-aspect-ratio:5/4){
-  #dock{flex-basis:112px}
-  #toolRow{justify-content:flex-start!important;gap:4px!important;padding:0 12px!important;overflow-x:auto!important;scroll-snap-type:x proximity;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 28px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 12px,#000 calc(100% - 28px),transparent 100%)}
-  #toolRow::after{content:'';flex:0 0 8px}
-  .tool{flex:0 0 74px!important;max-width:none!important;width:74px!important;gap:7px!important;font-size:12.5px!important;letter-spacing:0!important;scroll-snap-align:start}
-  .tool i{width:58px!important;height:58px!important;border-radius:12px!important}
-  .tool i svg{width:28px!important;height:28px!important}
-  .tool .tt{font-size:26px!important}
+  #dock{flex-basis:108px}
+  #toolRow{justify-content:space-between!important;gap:0!important;padding:0 6px!important;overflow:hidden!important;-webkit-mask-image:none!important;mask-image:none!important}
+  #toolRow::after{display:none}
+  .tool{flex:1 1 0!important;min-width:0!important;max-width:84px!important;width:auto!important;gap:6px!important;font-size:min(12.5px,3.1vw)!important;letter-spacing:-.2px!important;padding:0 2px!important}
+  .tool i{width:calc(100% - 4px)!important;max-width:60px!important;height:auto!important;aspect-ratio:1/1;border-radius:12px!important}
+  .tool i svg{width:46%!important;height:auto!important;max-width:28px;aspect-ratio:1/1}
+  .tool .tt{font-size:min(26px,6.4vw)!important}
 }
 @media (orientation:landscape) and (min-aspect-ratio:5/4){.tool i{width:58px!important;height:58px!important;border-radius:12px!important}.tool i svg{width:28px!important;height:28px!important}.tool{font-size:12.5px!important}}
 /* Layers buttons on the light theme (Hale bug 2026-12-30): light buttons, dark arrows */

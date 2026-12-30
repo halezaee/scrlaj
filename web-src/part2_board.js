@@ -127,7 +127,7 @@ function drawDeco(rects, W) { // border style layer under the tiles
 function drawBoard() {
   fitBoard();
   const { rects, W } = layoutRects(); drawBoard.last = rects;
-  board.style.background = S.bg; if (S.bgImg) { board.style.backgroundImage = 'url("' + S.bgImg.url + '")'; board.style.backgroundSize = 'cover'; board.style.backgroundPosition = 'center'; } board.classList.toggle('empty', !S.items.length); board.classList.toggle('pol', polOn());
+  board.style.background = S.bg; if (S.bgImg) { board.style.backgroundImage = 'url("' + bgBlurUrl(S.bgImg) + '")'; board.style.backgroundSize = 'cover'; board.style.backgroundPosition = 'center'; } board.classList.toggle('empty', !S.items.length); board.classList.toggle('pol', polOn());
   const keep = new Set();
   const prev = drawBoard.anim ? new Map(S.items.filter(it => it.tile.parentNode === board).map(it => [it.tile, [it.tile.offsetLeft, it.tile.offsetTop, it.tile.offsetWidth, it.tile.offsetHeight]])) : null;
   S.items.forEach((it, i) => {
