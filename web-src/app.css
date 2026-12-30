@@ -485,3 +485,7 @@ html body #intro,html body header.top,html body #dock,html body #pager,html body
   .tool .tt{font-size:26px!important}
 }
 @media (orientation:landscape) and (min-aspect-ratio:5/4){.tool i{width:58px!important;height:58px!important;border-radius:12px!important}.tool i svg{width:28px!important;height:28px!important}.tool{font-size:12.5px!important}}
+/* Layers buttons on the light theme (Hale bug 2026-12-30): light buttons, dark arrows */
+.layers .ly button{background:#F3F3F3!important;color:#1A1A1A!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)!important;display:flex;align-items:center;justify-content:center}
+.layers .ly button:active{background:var(--accent)!important}
+.layers .ly button:disabled{opacity:.3!important}

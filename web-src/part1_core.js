@@ -18,8 +18,9 @@ const RATIOS = [['9:16', 9, 16, 'Story · Reels\nTikTok'], ['4:5', 4, 5, 'Instag
 const SHAPES = [['4:5', 4, 5, 'Portrait'], ['1:1', 1, 1, 'Square'], ['3:4', 3, 4, 'Tall grid']];
 const LAYOUTS = [['random', 'Random', 'mixed sizes'], ['even', 'Even', 'same size'], ['straight', 'Straight', 'neat rows']];
 const BGS = ['#FFFFFF', '#000000', '#F3EEE1', '#E6E6E6', '#2F4A3A', '#C5D4BC', '#1D2B3A', '#F2C14E', '#E76F51', '#F4A6B7', '#8AB6D6', '#8B5E3C'];
-const PALETTE = ['#FFFFFF', '#000000', '#F3EEE1', '#1F2B22', '#2F4A3A', '#91A88D', '#C5D4BC', '#E9E2D0', '#7A6A58', '#B5835A', '#E2B15B', '#F7D774',
-  '#F28C28', '#E4572E', '#C0392B', '#F7A6B8', '#D6336C', '#9B59B6', '#5B4B8A', '#3D5A80', '#4A90E2', '#98C1D9', '#2A9D8F', '#7BC67E'];
+const PALETTE = ['#FFFFFF', '#000000', '#F3EEE1', '#2B2B2B', // deeper, richer colours (Hale 2026-12-30)
+  '#C1121F', '#8B0000', '#6A0F2B', '#D0006F', '#9D0191', '#4B0082', '#1D3FBF', '#0B1F4D', '#0047AB', '#006D6F', '#00704A', '#1B4332',
+  '#556B2F', '#5E8C00', '#D4A000', '#FFB020', '#CC5500', '#A0410D', '#4E2A10', '#7A4E2D'];
 const FONTS = [
   { id: 'classic', name: 'Classic', fam: 'system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif', w: 800 },
   { id: 'elegant', name: 'Elegant', fam: 'SjElegant,Georgia,serif', w: 400 },
