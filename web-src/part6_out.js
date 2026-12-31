@@ -13,9 +13,27 @@ function polOf(it, r) {
   if (it.kind !== 'vid') { const R = rng(it.uid * 7919 + S.seed * 104729 + 17); R(); ang = (R() < 0.5 ? -1 : 1) * (1.2 + R() * 3.3); }
   return { m, b, ang };
 }
+/* One layer order for photos, videos, texts and stickers (Hale 2026-12-31, Swap and layers).
+   it.z / t.z are set when the user reorders; until then videos sit lowest, then photos, then texts and
+   stickers in the order they were added. Backdrop frames (fx.bg) always stay at the very bottom. */
+function zOf(it) { if (it.z != null) return it.z; const i = S.items.indexOf(it); return it.kind === 'vid' ? -1000 + i : (S.zSet ? 500 : 0) + i; }
+function tzOf(t) { return t.z != null ? t.z : 1000 + S.texts.indexOf(t); }
+function isBgR(r) { return !!(r && r.fx && r.fx.bg); }
+// entries above the backdrop, bottom first: { it, r, i } or { t }
+function layerSeq(rects) {
+  const a = S.items.map((it, i) => ({ it, r: rects[i], i, z: zOf(it), k: i })).filter(o => !isBgR(o.r));
+  const b = S.texts.map((t, j) => ({ t, z: tzOf(t), k: 10000 + j }));
+  return a.concat(b).sort((x, y) => (x.z - y.z) || (x.k - y.k));
+}
+// the lowest moving video: in video saves everything under it goes in the base picture, the rest on top
+function vidFloor(seq) { let f = Infinity; seq.forEach((o, n) => { if (o.it && o.it.kind === 'vid' && n < f) f = n; }); return f; }
 function polOrder(list) {
-  if (stOn()) { const bg = p => !!(p[1] && p[1].fx && p[1].fx.bg); return list.filter(bg).concat(list.filter(p => !bg(p) && p[0].kind === 'vid'), list.filter(p => !bg(p) && p[0].kind !== 'vid')); }
-  return polOn() ? list.filter(p => p[0].kind === 'vid').concat(list.filter(p => p[0].kind !== 'vid')) : list;
+  const bg = p => isBgR(p[1]); const rest = list.filter(p => !bg(p)).map((p, k) => [p, k]).sort((x, y) => (zOf(x[0][0]) - zOf(y[0][0])) || (x[1] - y[1])).map(x => x[0]);
+  return list.filter(bg).concat(rest);
+}
+// board: tiles and texts share one stacking order
+function applyZ() {
+  const { rects } = layoutRects(); layerSeq(rects).forEach((o, n) => { const el = o.it ? o.it.tile : [...board.querySelectorAll('.tx')].find(e => e._t === o.t); if (el) el.style.zIndex = 10 + n; });
 }
 function layerOn() { return polOn() || (stOn() && S.items.some(it => it.kind === 'vid')); } // photos ride on the top layer over videos
 function onTop(it, r) { return it.kind !== 'vid' && !(r && r.fx && r.fx.bg); }
@@ -178,10 +196,9 @@ function drawTile(x, it, src, r, e, ox, bare) {
 function drawScene(x, o) {
   const { rects, W, H } = layoutRects(); const e = o.e, ox = o.ox || 0; const vw = x.canvas.width / e;
   x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBgImg(x, e, ox, W, H); slBgPaint(x, e, ox, W, H); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
-  let mid = false; const isBg = r => !!(r && r.fx && r.fx.bg);
-  polOrder(S.items.map((it, i) => [it, rects[i]])).forEach(([it, r]) => { if (!mid && !isBg(r)) { mid = true; stDecoMid(x, e, ox); } if (!r || r.x + r.w < ox || r.x > ox + vw) return; const s = o.src(it); if (s) drawTile(x, it, s, r, e, ox); });
-  if (!mid) stDecoMid(x, e, ox);
-  if (!o.noText) S.texts.forEach(t => drawText(x, t, e, ox, W, H));
+  S.items.forEach((it, i) => { const r = rects[i]; if (!isBgR(r) || r.x + r.w < ox || r.x > ox + vw) return; const s = o.src(it); if (s) drawTile(x, it, s, r, e, ox); });
+  stDecoMid(x, e, ox);
+  layerSeq(rects).forEach(q => { if (q.t) { if (!o.noText) drawText(x, q.t, e, ox, W, H); return; } const r = q.r; if (!r || r.x + r.w < ox || r.x > ox + vw) return; const s = o.src(q.it); if (s) drawTile(x, q.it, s, r, e, ox); });
 }
 // async, full quality: loads each picture at the size it needs, one at a time
 async function renderOut(x, o) {
@@ -189,30 +206,25 @@ async function renderOut(x, o) {
   // o.split (video saves): photos go on the top layer with the texts, so polaroid photos sit over the videos
   const pol = layerOn(), m0 = (pol || stOn()) ? Math.max(...rects.filter(Boolean).map(r => Math.min(r.w, r.h) * 0.3), 0) : 0;
   const inView = r => r && r.x + r.w > ox - m0 && r.x < ox + vw + m0;
-  const topPhotos = pol && o.split;
+  // split (video saves): base = everything under the lowest video (videos as their frames), top = the rest
+  const seq = layerSeq(rects), fl = o.split ? vidFloor(seq) : Infinity;
+  const draw = async (it, r) => {
+    if (o.skip && o.skip(it)) { drawTile(x, it, null, r, e, ox); return; } const c = coverRect(r, it.ar, it.crop); const need = Math.max(c.w, c.h) * e;
+    let src = null; try { src = await hiSource(it, need); } catch (er) { hlog('source failed ' + er); src = previewSource(it); }
+    if (src) drawTile(x, it, src, r, e, ox);
+    if (src && src.tagName === 'IMG' && src !== it.media && src !== it.pv) src.src = '';
+  };
   if (!o.onlyText) {
     x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBgImg(x, e, ox, W, H); slBgPaint(x, e, ox, W, H); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
-    const all = polOrder(S.items.map((it, i) => [it, rects[i]])).filter(([it, r]) => inView(r) && !(topPhotos && onTop(it, r)));
-    // in order, so a backdrop goes down first and a moving video's frame sits on top of it
-    const list = all.filter(([it]) => !(o.skip && o.skip(it)) || pol);
-    let mid = false;
-    for (let n = 0; n < list.length; n++) {
-      const [it, r] = list[n]; if (!mid && !(r && r.fx && r.fx.bg)) { mid = true; stDecoMid(x, e, ox); }
-      if (o.skip && o.skip(it)) { drawTile(x, it, null, r, e, ox); continue; } const c = coverRect(r, it.ar, it.crop); const need = Math.max(c.w, c.h) * e;
-      let src = null; try { src = await hiSource(it, need); } catch (er) { hlog('source failed ' + er); src = previewSource(it); }
-      if (src) drawTile(x, it, src, r, e, ox);
-      if (src && src.tagName === 'IMG' && src !== it.media && src !== it.pv) src.src = '';
-      if (o.prog) o.prog((n + 1) / list.length);
-    }
-    if (!mid) stDecoMid(x, e, ox);
+    for (let i = 0; i < S.items.length; i++) { const r = rects[i]; if (isBgR(r) && inView(r)) await draw(S.items[i], r); }
+    stDecoMid(x, e, ox);
+    const list = seq.filter((q, n) => q.t ? (o.split ? n < fl : !o.noText) : inView(q.r) && (n <= fl || q.it.kind === 'vid'));
+    for (let n = 0; n < list.length; n++) { const q = list[n]; if (q.t) drawText(x, q.t, e, ox, W, H); else await draw(q.it, q.r); if (o.prog) o.prog((n + 1) / list.length); }
+  } else {
+    for (let n = 0; n < seq.length; n++) { const q = seq[n]; if (o.split && n <= fl) continue; if (q.t) { drawText(x, q.t, e, ox, W, H); continue; } if (q.it.kind === 'vid' || !inView(q.r)) continue; let src = null; try { src = await hiSource(q.it, Math.max(q.r.w, q.r.h) * e * 1.5); } catch (er) { src = previewSource(q.it); } if (src) drawTile(x, q.it, src, q.r, e, ox); }
   }
-  if (o.onlyText && topPhotos) {
-    const list = S.items.map((it, i) => [it, rects[i]]).filter(([it, r]) => onTop(it, r) && inView(r));
-    for (const [it, r] of list) { let src = null; try { src = await hiSource(it, Math.max(r.w, r.h) * e * 1.5); } catch (er) { src = previewSource(it); } if (src) drawTile(x, it, src, r, e, ox); }
-  }
-  if (!o.noText) S.texts.forEach(t => drawText(x, t, e, ox, W, H));
 }
-function polTopNeeded() { const { rects } = layoutRects(); return layerOn() && S.items.some((it, i) => onTop(it, rects[i])); }
+function polTopNeeded() { const { rects } = layoutRects(); const seq = layerSeq(rects), fl = vidFloor(seq); return seq.some((q, n) => n > fl && !(q.it && q.it.kind === 'vid')); }
 async function hiSource(it, need) {
   if (it.kind === 'img') {
     if (HOST && it.nid != null) return loadImage('sj/f/' + it.nid + '/' + Math.min(6000, Math.max(256, Math.ceil(need))));
@@ -410,7 +422,7 @@ async function webVideo(tag) {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   vids.forEach(it => { const v = it.media; if (!v.getAttribute('src')) v.src = videoSrc(it); v.loop = false; });
   let dur = 0; vids.forEach(it => { const d = it.media.duration; if (isFinite(d)) dur = Math.max(dur, d); }); dur = clamp(dur || 3, 1, 60);
-  const frame = () => { x.drawImage(bg, 0, 0); S.items.forEach((it, i) => { if (it.kind === 'vid' && rects[i] && it.media.readyState >= 2) drawTile(x, it, it.media, rects[i], e, 0, true); }); if (top) x.drawImage(top, 0, 0); else S.texts.forEach(t => drawText(x, t, e, 0, LW, LH)); };
+  const frame = () => { x.drawImage(bg, 0, 0); S.items.forEach((it, i) => { if (it.kind === 'vid' && rects[i] && it.media.readyState >= 2) drawTile(x, it, it.media, rects[i], e, 0, true); }); if (top) x.drawImage(top, 0, 0); };
   const stream = c.captureStream(30);
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)(); await actx.resume(); const dest = actx.createMediaStreamDestination();

@@ -41,7 +41,7 @@ function askSave() { if (busyNow) return; if (S.mode === 'sticker') { saveSticke
 function openSheet(name) {
   if (sheetName === 'swap' && name !== 'swap') swapEnd();
   sheetName = name; const dock = $('#dock'); dock.classList.add('open'); dock.classList.toggle('tall', name === 'text' || name === 'stickers');
-  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', move: 'Move', styles: 'Styles', warp: 'Warp', layers: 'Layers', sound: 'Sound', quality: 'Save quality', swap: 'Swap', stickers: 'Stickers' };
+  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', move: 'Move', styles: 'Styles', warp: 'Warp', layers: 'Layers', sound: 'Sound', quality: 'Save quality', swap: 'Swap and layers', stickers: 'Stickers' };
   $('#sheetTitle').textContent = (name === 'styles' && S.mode === 'slides') ? 'Background' : (titles[name] || '');
   const q = name === 'quality'; $('#sheetDone').textContent = q ? 'Proceed' : 'Done'; $('#sheetCancel').style.display = q ? 'block' : 'none';
   buildSheet(); drawBoard(); setTimeout(drawBoard, 270);
@@ -177,6 +177,7 @@ const SHEETS = {
     n.textContent = swapPick < 0 ? 'Tap the photo or video you want to move.' : 'Now tap where it should go. Tap it again to cancel.';
     B.appendChild(n);
     const m = mk('div', 'hint2'); m.textContent = S.mode === 'slides' ? 'Frames stay the same. Swapping a photo with a video rearranges the slides, since a video fills a whole slide.' : 'Frames stay the same; only what\'s inside them switches.'; B.appendChild(m);
+    layersBody(B, true);
     swapLook();
   },
   sound(B) {
@@ -298,25 +299,46 @@ const SHEETS = {
       B.appendChild(pctSlider('Vertical distortion', w.v, v => { w.v = snap(v); liveTexts(true); }));
     }
   },
-  layers(B) {
-    if (!S.texts.length) { const n = mk('div', 'hint2'); n.textContent = 'Add a text first. Each text is its own layer.'; B.appendChild(n); return; }
-    const L = mk('div', 'layers'); const n = S.texts.length;
-    for (let i = n - 1; i >= 0; i--) { // top of the list = in front
-      const t = S.texts[i]; const r = mk('div', 'ly' + (i === S.sel ? ' on' : ''));
+  layers(B) { layersBody(B, false); }
+};
+/* Layers (Hale 2026-12-31): one list for photos, videos, texts and stickers; any of them can go
+   above or below any other. Top of the list = in front. */
+function layersBody(B, inSwap) {
+  if (inSwap) { const h = mk('div', 'lyhd'); h.textContent = 'Layers'; B.appendChild(h); }
+  const { rects } = layoutRects(); const seq = layerSeq(rects);
+  if (!seq.length) { const n = mk('div', 'hint2'); n.textContent = 'Add a text first. Each text is its own layer.'; B.appendChild(n); return; }
+  const L = mk('div', 'layers'); const N = seq.length;
+  const move = (k, d) => e => {
+    e.stopPropagation(); const st = S.texts[S.sel];
+    seq.forEach((q, n) => { (q.it || q.t).z = n; }); const a = seq[k], b = seq[k + d]; (a.it || a.t).z = k + d; (b.it || b.t).z = k;
+    S.zSet = true; S.texts.sort((x, y) => x.z - y.z); S.sel = st ? S.texts.indexOf(st) : -1;
+    buzz(); drawBoard(); invalidateSample(); buildSheet();
+  };
+  for (let k = N - 1; k >= 0; k--) {
+    const q = seq[k];
+    if (q.t) {
+      const t = q.t, i = S.texts.indexOf(t); const r = mk('div', 'ly' + (i === S.sel ? ' on' : ''));
       const b = mk('b'); if (t.stk) { b.textContent = (stkOf(t) || {}).name || 'Sticker'; } else { b.textContent = t.text.replace(/\s+/g, ' ').trim() || ' '; b.style.fontFamily = fontOf(t.font).fam; b.style.fontWeight = fontOf(t.font).w; } r.appendChild(b);
-      const up = mk('button', null, '▲'); up.disabled = i === n - 1; up.setAttribute('aria-label', 'Bring forward');
-      const dn = mk('button', null, '▼'); dn.disabled = i === 0; dn.setAttribute('aria-label', 'Send backward');
-      const mv = d => e => { e.stopPropagation(); const j = i + d; const a = S.texts[i]; S.texts[i] = S.texts[j]; S.texts[j] = a; S.sel = j; buzz(); drawTexts(); buildSheet(); };
       // duplicate: an exact copy at the same spot, placed right on top of this layer (Hale 2026-12-08)
       const cp = mk('button', 'dup', '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>'); cp.setAttribute('aria-label', 'Duplicate');
-      cp.onclick = e => { e.stopPropagation(); const c = JSON.parse(JSON.stringify(t)); S.texts.splice(i + 1, 0, c); S.sel = i + 1; buzz(); note('Duplicated'); drawTexts(); buildSheet(); };
-      up.onclick = mv(1); dn.onclick = mv(-1); r.appendChild(cp); r.appendChild(up); r.appendChild(dn);
-      r.onclick = () => { S.sel = i; drawTexts(); buildSheet(); }; L.appendChild(r);
+      cp.onclick = e => { e.stopPropagation(); const c = JSON.parse(JSON.stringify(t)); c.z = tzOf(t) + 0.5; S.texts.splice(i + 1, 0, c); S.sel = i + 1; buzz(); note('Duplicated'); drawBoard(); buildSheet(); };
+      r.appendChild(cp); r.onclick = () => { S.sel = i; drawTexts(); buildSheet(); };
+      lyArrows(r, k, N, move); L.appendChild(r);
+    } else {
+      const it = q.it, i = q.i; const r = mk('div', 'ly lyph' + (i === itemSel ? ' on' : ''));
+      const th = mk('i', 'lyth'); const src = (it.pv && it.pv.src) || (it.media && it.media.src) || ''; if (src) th.style.backgroundImage = `url("${src}")`; r.appendChild(th);
+      const b = mk('b'); b.textContent = (it.kind === 'vid' ? 'Video ' : 'Photo ') + (i + 1) + (S.mode === 'slides' ? ' · slide ' + ((it.slide || 0) + 1) : ''); r.appendChild(b);
+      lyArrows(r, k, N, move); L.appendChild(r);
     }
-    B.appendChild(L);
-    const h = mk('div', 'hint2'); h.textContent = 'The top of the list sits in front. Use the arrows to move a text forward or back. The copy button puts a copy right on top.'; B.appendChild(h);
   }
-};
+  B.appendChild(L);
+  const h = mk('div', 'hint2'); h.textContent = 'The top of the list sits in front. Use the arrows to move a photo, video, text or sticker forward or back.'; B.appendChild(h);
+}
+function lyArrows(r, k, N, move) {
+  const up = mk('button', null, '▲'); up.disabled = k === N - 1; up.setAttribute('aria-label', 'Bring forward');
+  const dn = mk('button', null, '▼'); dn.disabled = k === 0; dn.setAttribute('aria-label', 'Send backward');
+  up.onclick = move(k, 1); dn.onclick = move(k, -1); r.appendChild(up); r.appendChild(dn);
+}
 function pctSlider(name, val, fn) {
   const l = slider(name, -100, 100, val || 0, v => { o.textContent = v + '%'; fn(v); }); const o = mk('em', 'pct'); o.textContent = (val || 0) + '%'; l.appendChild(o); l.classList.add('wl');
   l.querySelector('input').addEventListener('change', e => { if (Math.abs(+e.target.value) <= 3) { e.target.value = 0; o.textContent = '0%'; } }); return l;

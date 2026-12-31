@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="sj-build" content="1798647649">
+<meta name="sj-build" content="1798693895">
 <meta name="sj-native" content="1">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="author" content="Hale Irwin">
@@ -547,6 +547,12 @@ body.m-slides .tool[data-t=styles]{display:flex!important}
 body.m-sticker #shufRow{min-height:52px}
 #stkDel.nosel{opacity:.35}
 #board .tile.isel::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--accent);border-radius:inherit;pointer-events:none;z-index:6}
+/* Swap and layers (Hale 2026-12-31) */
+.lyhd{font-size:13px;font-weight:700;color:var(--muted);margin:12px 4px 6px;letter-spacing:.2px}
+.layers .ly .lyth{flex:none;width:34px;height:34px;border-radius:8px;background:#ddd center/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.layers .ly.lyph{padding-left:6px}
+/* one stacking order for tiles and texts (z 10+); selection handles and guides stay above */
+#stOver{z-index:900!important}#guides{z-index:901!important}#divLine{z-index:902!important}
 
 </style>
 </head>
@@ -1861,6 +1867,7 @@ function drawTexts() {
   pool.forEach(e => e.remove());
   // keep DOM order = layer order; only re-append when it is wrong
   const now = [...board.querySelectorAll('.tx')]; if (now.length !== list.length || now.some((e, k) => e !== list[k])) list.forEach(e => board.appendChild(e));
+  try { applyZ(); } catch (e) {}
 }
 // live changes (drag, pinch, sliders, typing): at most one redraw per frame,
 // warped text in a quick draft while the finger moves, sharp again 180 ms after it stops
@@ -2326,7 +2333,7 @@ function askSave() { if (busyNow) return; if (S.mode === 'sticker') { saveSticke
 function openSheet(name) {
   if (sheetName === 'swap' && name !== 'swap') swapEnd();
   sheetName = name; const dock = $('#dock'); dock.classList.add('open'); dock.classList.toggle('tall', name === 'text' || name === 'stickers');
-  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', move: 'Move', styles: 'Styles', warp: 'Warp', layers: 'Layers', sound: 'Sound', quality: 'Save quality', swap: 'Swap', stickers: 'Stickers' };
+  const titles = { slides: 'Slides', layout: 'Layout', ratio: 'Ratio', borders: 'Borders', bg: 'Background', text: 'Text', move: 'Move', styles: 'Styles', warp: 'Warp', layers: 'Layers', sound: 'Sound', quality: 'Save quality', swap: 'Swap and layers', stickers: 'Stickers' };
   $('#sheetTitle').textContent = (name === 'styles' && S.mode === 'slides') ? 'Background' : (titles[name] || '');
   const q = name === 'quality'; $('#sheetDone').textContent = q ? 'Proceed' : 'Done'; $('#sheetCancel').style.display = q ? 'block' : 'none';
   buildSheet(); drawBoard(); setTimeout(drawBoard, 270);
@@ -2462,6 +2469,7 @@ const SHEETS = {
     n.textContent = swapPick < 0 ? 'Tap the photo or video you want to move.' : 'Now tap where it should go. Tap it again to cancel.';
     B.appendChild(n);
     const m = mk('div', 'hint2'); m.textContent = S.mode === 'slides' ? 'Frames stay the same. Swapping a photo with a video rearranges the slides, since a video fills a whole slide.' : 'Frames stay the same; only what\'s inside them switches.'; B.appendChild(m);
+    layersBody(B, true);
     swapLook();
   },
   sound(B) {
@@ -2583,25 +2591,46 @@ const SHEETS = {
       B.appendChild(pctSlider('Vertical distortion', w.v, v => { w.v = snap(v); liveTexts(true); }));
     }
   },
-  layers(B) {
-    if (!S.texts.length) { const n = mk('div', 'hint2'); n.textContent = 'Add a text first. Each text is its own layer.'; B.appendChild(n); return; }
-    const L = mk('div', 'layers'); const n = S.texts.length;
-    for (let i = n - 1; i >= 0; i--) { // top of the list = in front
-      const t = S.texts[i]; const r = mk('div', 'ly' + (i === S.sel ? ' on' : ''));
+  layers(B) { layersBody(B, false); }
+};
+/* Layers (Hale 2026-12-31): one list for photos, videos, texts and stickers; any of them can go
+   above or below any other. Top of the list = in front. */
+function layersBody(B, inSwap) {
+  if (inSwap) { const h = mk('div', 'lyhd'); h.textContent = 'Layers'; B.appendChild(h); }
+  const { rects } = layoutRects(); const seq = layerSeq(rects);
+  if (!seq.length) { const n = mk('div', 'hint2'); n.textContent = 'Add a text first. Each text is its own layer.'; B.appendChild(n); return; }
+  const L = mk('div', 'layers'); const N = seq.length;
+  const move = (k, d) => e => {
+    e.stopPropagation(); const st = S.texts[S.sel];
+    seq.forEach((q, n) => { (q.it || q.t).z = n; }); const a = seq[k], b = seq[k + d]; (a.it || a.t).z = k + d; (b.it || b.t).z = k;
+    S.zSet = true; S.texts.sort((x, y) => x.z - y.z); S.sel = st ? S.texts.indexOf(st) : -1;
+    buzz(); drawBoard(); invalidateSample(); buildSheet();
+  };
+  for (let k = N - 1; k >= 0; k--) {
+    const q = seq[k];
+    if (q.t) {
+      const t = q.t, i = S.texts.indexOf(t); const r = mk('div', 'ly' + (i === S.sel ? ' on' : ''));
       const b = mk('b'); if (t.stk) { b.textContent = (stkOf(t) || {}).name || 'Sticker'; } else { b.textContent = t.text.replace(/\s+/g, ' ').trim() || ' '; b.style.fontFamily = fontOf(t.font).fam; b.style.fontWeight = fontOf(t.font).w; } r.appendChild(b);
-      const up = mk('button', null, '▲'); up.disabled = i === n - 1; up.setAttribute('aria-label', 'Bring forward');
-      const dn = mk('button', null, '▼'); dn.disabled = i === 0; dn.setAttribute('aria-label', 'Send backward');
-      const mv = d => e => { e.stopPropagation(); const j = i + d; const a = S.texts[i]; S.texts[i] = S.texts[j]; S.texts[j] = a; S.sel = j; buzz(); drawTexts(); buildSheet(); };
       // duplicate: an exact copy at the same spot, placed right on top of this layer (Hale 2026-12-08)
       const cp = mk('button', 'dup', '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>'); cp.setAttribute('aria-label', 'Duplicate');
-      cp.onclick = e => { e.stopPropagation(); const c = JSON.parse(JSON.stringify(t)); S.texts.splice(i + 1, 0, c); S.sel = i + 1; buzz(); note('Duplicated'); drawTexts(); buildSheet(); };
-      up.onclick = mv(1); dn.onclick = mv(-1); r.appendChild(cp); r.appendChild(up); r.appendChild(dn);
-      r.onclick = () => { S.sel = i; drawTexts(); buildSheet(); }; L.appendChild(r);
+      cp.onclick = e => { e.stopPropagation(); const c = JSON.parse(JSON.stringify(t)); c.z = tzOf(t) + 0.5; S.texts.splice(i + 1, 0, c); S.sel = i + 1; buzz(); note('Duplicated'); drawBoard(); buildSheet(); };
+      r.appendChild(cp); r.onclick = () => { S.sel = i; drawTexts(); buildSheet(); };
+      lyArrows(r, k, N, move); L.appendChild(r);
+    } else {
+      const it = q.it, i = q.i; const r = mk('div', 'ly lyph' + (i === itemSel ? ' on' : ''));
+      const th = mk('i', 'lyth'); const src = (it.pv && it.pv.src) || (it.media && it.media.src) || ''; if (src) th.style.backgroundImage = `url("${src}")`; r.appendChild(th);
+      const b = mk('b'); b.textContent = (it.kind === 'vid' ? 'Video ' : 'Photo ') + (i + 1) + (S.mode === 'slides' ? ' · slide ' + ((it.slide || 0) + 1) : ''); r.appendChild(b);
+      lyArrows(r, k, N, move); L.appendChild(r);
     }
-    B.appendChild(L);
-    const h = mk('div', 'hint2'); h.textContent = 'The top of the list sits in front. Use the arrows to move a text forward or back. The copy button puts a copy right on top.'; B.appendChild(h);
   }
-};
+  B.appendChild(L);
+  const h = mk('div', 'hint2'); h.textContent = 'The top of the list sits in front. Use the arrows to move a photo, video, text or sticker forward or back.'; B.appendChild(h);
+}
+function lyArrows(r, k, N, move) {
+  const up = mk('button', null, '▲'); up.disabled = k === N - 1; up.setAttribute('aria-label', 'Bring forward');
+  const dn = mk('button', null, '▼'); dn.disabled = k === 0; dn.setAttribute('aria-label', 'Send backward');
+  up.onclick = move(k, 1); dn.onclick = move(k, -1); r.appendChild(up); r.appendChild(dn);
+}
 function pctSlider(name, val, fn) {
   const l = slider(name, -100, 100, val || 0, v => { o.textContent = v + '%'; fn(v); }); const o = mk('em', 'pct'); o.textContent = (val || 0) + '%'; l.appendChild(o); l.classList.add('wl');
   l.querySelector('input').addEventListener('change', e => { if (Math.abs(+e.target.value) <= 3) { e.target.value = 0; o.textContent = '0%'; } }); return l;
@@ -2781,9 +2810,27 @@ function polOf(it, r) {
   if (it.kind !== 'vid') { const R = rng(it.uid * 7919 + S.seed * 104729 + 17); R(); ang = (R() < 0.5 ? -1 : 1) * (1.2 + R() * 3.3); }
   return { m, b, ang };
 }
+/* One layer order for photos, videos, texts and stickers (Hale 2026-12-31, Swap and layers).
+   it.z / t.z are set when the user reorders; until then videos sit lowest, then photos, then texts and
+   stickers in the order they were added. Backdrop frames (fx.bg) always stay at the very bottom. */
+function zOf(it) { if (it.z != null) return it.z; const i = S.items.indexOf(it); return it.kind === 'vid' ? -1000 + i : (S.zSet ? 500 : 0) + i; }
+function tzOf(t) { return t.z != null ? t.z : 1000 + S.texts.indexOf(t); }
+function isBgR(r) { return !!(r && r.fx && r.fx.bg); }
+// entries above the backdrop, bottom first: { it, r, i } or { t }
+function layerSeq(rects) {
+  const a = S.items.map((it, i) => ({ it, r: rects[i], i, z: zOf(it), k: i })).filter(o => !isBgR(o.r));
+  const b = S.texts.map((t, j) => ({ t, z: tzOf(t), k: 10000 + j }));
+  return a.concat(b).sort((x, y) => (x.z - y.z) || (x.k - y.k));
+}
+// the lowest moving video: in video saves everything under it goes in the base picture, the rest on top
+function vidFloor(seq) { let f = Infinity; seq.forEach((o, n) => { if (o.it && o.it.kind === 'vid' && n < f) f = n; }); return f; }
 function polOrder(list) {
-  if (stOn()) { const bg = p => !!(p[1] && p[1].fx && p[1].fx.bg); return list.filter(bg).concat(list.filter(p => !bg(p) && p[0].kind === 'vid'), list.filter(p => !bg(p) && p[0].kind !== 'vid')); }
-  return polOn() ? list.filter(p => p[0].kind === 'vid').concat(list.filter(p => p[0].kind !== 'vid')) : list;
+  const bg = p => isBgR(p[1]); const rest = list.filter(p => !bg(p)).map((p, k) => [p, k]).sort((x, y) => (zOf(x[0][0]) - zOf(y[0][0])) || (x[1] - y[1])).map(x => x[0]);
+  return list.filter(bg).concat(rest);
+}
+// board: tiles and texts share one stacking order
+function applyZ() {
+  const { rects } = layoutRects(); layerSeq(rects).forEach((o, n) => { const el = o.it ? o.it.tile : [...board.querySelectorAll('.tx')].find(e => e._t === o.t); if (el) el.style.zIndex = 10 + n; });
 }
 function layerOn() { return polOn() || (stOn() && S.items.some(it => it.kind === 'vid')); } // photos ride on the top layer over videos
 function onTop(it, r) { return it.kind !== 'vid' && !(r && r.fx && r.fx.bg); }
@@ -2946,10 +2993,9 @@ function drawTile(x, it, src, r, e, ox, bare) {
 function drawScene(x, o) {
   const { rects, W, H } = layoutRects(); const e = o.e, ox = o.ox || 0; const vw = x.canvas.width / e;
   x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBgImg(x, e, ox, W, H); slBgPaint(x, e, ox, W, H); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
-  let mid = false; const isBg = r => !!(r && r.fx && r.fx.bg);
-  polOrder(S.items.map((it, i) => [it, rects[i]])).forEach(([it, r]) => { if (!mid && !isBg(r)) { mid = true; stDecoMid(x, e, ox); } if (!r || r.x + r.w < ox || r.x > ox + vw) return; const s = o.src(it); if (s) drawTile(x, it, s, r, e, ox); });
-  if (!mid) stDecoMid(x, e, ox);
-  if (!o.noText) S.texts.forEach(t => drawText(x, t, e, ox, W, H));
+  S.items.forEach((it, i) => { const r = rects[i]; if (!isBgR(r) || r.x + r.w < ox || r.x > ox + vw) return; const s = o.src(it); if (s) drawTile(x, it, s, r, e, ox); });
+  stDecoMid(x, e, ox);
+  layerSeq(rects).forEach(q => { if (q.t) { if (!o.noText) drawText(x, q.t, e, ox, W, H); return; } const r = q.r; if (!r || r.x + r.w < ox || r.x > ox + vw) return; const s = o.src(q.it); if (s) drawTile(x, q.it, s, r, e, ox); });
 }
 // async, full quality: loads each picture at the size it needs, one at a time
 async function renderOut(x, o) {
@@ -2957,30 +3003,25 @@ async function renderOut(x, o) {
   // o.split (video saves): photos go on the top layer with the texts, so polaroid photos sit over the videos
   const pol = layerOn(), m0 = (pol || stOn()) ? Math.max(...rects.filter(Boolean).map(r => Math.min(r.w, r.h) * 0.3), 0) : 0;
   const inView = r => r && r.x + r.w > ox - m0 && r.x < ox + vw + m0;
-  const topPhotos = pol && o.split;
+  // split (video saves): base = everything under the lowest video (videos as their frames), top = the rest
+  const seq = layerSeq(rects), fl = o.split ? vidFloor(seq) : Infinity;
+  const draw = async (it, r) => {
+    if (o.skip && o.skip(it)) { drawTile(x, it, null, r, e, ox); return; } const c = coverRect(r, it.ar, it.crop); const need = Math.max(c.w, c.h) * e;
+    let src = null; try { src = await hiSource(it, need); } catch (er) { hlog('source failed ' + er); src = previewSource(it); }
+    if (src) drawTile(x, it, src, r, e, ox);
+    if (src && src.tagName === 'IMG' && src !== it.media && src !== it.pv) src.src = '';
+  };
   if (!o.onlyText) {
     x.fillStyle = S.bg; x.fillRect(0, 0, x.canvas.width, x.canvas.height); drawBgImg(x, e, ox, W, H); slBgPaint(x, e, ox, W, H); drawBorders(x, rects, e, ox, vw); stBack(x, rects, e, ox, vw, W, H);
-    const all = polOrder(S.items.map((it, i) => [it, rects[i]])).filter(([it, r]) => inView(r) && !(topPhotos && onTop(it, r)));
-    // in order, so a backdrop goes down first and a moving video's frame sits on top of it
-    const list = all.filter(([it]) => !(o.skip && o.skip(it)) || pol);
-    let mid = false;
-    for (let n = 0; n < list.length; n++) {
-      const [it, r] = list[n]; if (!mid && !(r && r.fx && r.fx.bg)) { mid = true; stDecoMid(x, e, ox); }
-      if (o.skip && o.skip(it)) { drawTile(x, it, null, r, e, ox); continue; } const c = coverRect(r, it.ar, it.crop); const need = Math.max(c.w, c.h) * e;
-      let src = null; try { src = await hiSource(it, need); } catch (er) { hlog('source failed ' + er); src = previewSource(it); }
-      if (src) drawTile(x, it, src, r, e, ox);
-      if (src && src.tagName === 'IMG' && src !== it.media && src !== it.pv) src.src = '';
-      if (o.prog) o.prog((n + 1) / list.length);
-    }
-    if (!mid) stDecoMid(x, e, ox);
+    for (let i = 0; i < S.items.length; i++) { const r = rects[i]; if (isBgR(r) && inView(r)) await draw(S.items[i], r); }
+    stDecoMid(x, e, ox);
+    const list = seq.filter((q, n) => q.t ? (o.split ? n < fl : !o.noText) : inView(q.r) && (n <= fl || q.it.kind === 'vid'));
+    for (let n = 0; n < list.length; n++) { const q = list[n]; if (q.t) drawText(x, q.t, e, ox, W, H); else await draw(q.it, q.r); if (o.prog) o.prog((n + 1) / list.length); }
+  } else {
+    for (let n = 0; n < seq.length; n++) { const q = seq[n]; if (o.split && n <= fl) continue; if (q.t) { drawText(x, q.t, e, ox, W, H); continue; } if (q.it.kind === 'vid' || !inView(q.r)) continue; let src = null; try { src = await hiSource(q.it, Math.max(q.r.w, q.r.h) * e * 1.5); } catch (er) { src = previewSource(q.it); } if (src) drawTile(x, q.it, src, q.r, e, ox); }
   }
-  if (o.onlyText && topPhotos) {
-    const list = S.items.map((it, i) => [it, rects[i]]).filter(([it, r]) => onTop(it, r) && inView(r));
-    for (const [it, r] of list) { let src = null; try { src = await hiSource(it, Math.max(r.w, r.h) * e * 1.5); } catch (er) { src = previewSource(it); } if (src) drawTile(x, it, src, r, e, ox); }
-  }
-  if (!o.noText) S.texts.forEach(t => drawText(x, t, e, ox, W, H));
 }
-function polTopNeeded() { const { rects } = layoutRects(); return layerOn() && S.items.some((it, i) => onTop(it, rects[i])); }
+function polTopNeeded() { const { rects } = layoutRects(); const seq = layerSeq(rects), fl = vidFloor(seq); return seq.some((q, n) => n > fl && !(q.it && q.it.kind === 'vid')); }
 async function hiSource(it, need) {
   if (it.kind === 'img') {
     if (HOST && it.nid != null) return loadImage('sj/f/' + it.nid + '/' + Math.min(6000, Math.max(256, Math.ceil(need))));
@@ -3178,7 +3219,7 @@ async function webVideo(tag) {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   vids.forEach(it => { const v = it.media; if (!v.getAttribute('src')) v.src = videoSrc(it); v.loop = false; });
   let dur = 0; vids.forEach(it => { const d = it.media.duration; if (isFinite(d)) dur = Math.max(dur, d); }); dur = clamp(dur || 3, 1, 60);
-  const frame = () => { x.drawImage(bg, 0, 0); S.items.forEach((it, i) => { if (it.kind === 'vid' && rects[i] && it.media.readyState >= 2) drawTile(x, it, it.media, rects[i], e, 0, true); }); if (top) x.drawImage(top, 0, 0); else S.texts.forEach(t => drawText(x, t, e, 0, LW, LH)); };
+  const frame = () => { x.drawImage(bg, 0, 0); S.items.forEach((it, i) => { if (it.kind === 'vid' && rects[i] && it.media.readyState >= 2) drawTile(x, it, it.media, rects[i], e, 0, true); }); if (top) x.drawImage(top, 0, 0); };
   const stream = c.captureStream(30);
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)(); await actx.resume(); const dest = actx.createMediaStreamDestination();

@@ -262,6 +262,7 @@ function drawTexts() {
   pool.forEach(e => e.remove());
   // keep DOM order = layer order; only re-append when it is wrong
   const now = [...board.querySelectorAll('.tx')]; if (now.length !== list.length || now.some((e, k) => e !== list[k])) list.forEach(e => board.appendChild(e));
+  try { applyZ(); } catch (e) {}
 }
 // live changes (drag, pinch, sliders, typing): at most one redraw per frame,
 // warped text in a quick draft while the finger moves, sharp again 180 ms after it stops

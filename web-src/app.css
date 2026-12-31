@@ -497,3 +497,9 @@ body.m-slides .tool[data-t=styles]{display:flex!important}
 body.m-sticker #shufRow{min-height:52px}
 #stkDel.nosel{opacity:.35}
 #board .tile.isel::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 0 3px var(--accent);border-radius:inherit;pointer-events:none;z-index:6}
+/* Swap and layers (Hale 2026-12-31) */
+.lyhd{font-size:13px;font-weight:700;color:var(--muted);margin:12px 4px 6px;letter-spacing:.2px}
+.layers .ly .lyth{flex:none;width:34px;height:34px;border-radius:8px;background:#ddd center/cover no-repeat;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
+.layers .ly.lyph{padding-left:6px}
+/* one stacking order for tiles and texts (z 10+); selection handles and guides stay above */
+#stOver{z-index:900!important}#guides{z-index:901!important}#divLine{z-index:902!important}
