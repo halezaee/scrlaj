@@ -42,6 +42,23 @@ final class Gallery {
     static Uri imageUri(long id) { return ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id); }
     static Uri videoUri(long id) { return ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id); }
 
+    /** Size of the small preview copy: the shown (rotated) picture, longest side at most max, even numbers. */
+    int[] proxySize(long id, int max) {
+        MediaMetadataRetriever r = new MediaMetadataRetriever();
+        try {
+            r.setDataSource(ctx, videoUri(id));
+            int w = Integer.parseInt(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+            int h = Integer.parseInt(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+            String rot = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION);
+            if (rot != null && (rot.equals("90") || rot.equals("270"))) { int t = w; w = h; h = t; }
+            if (w <= 0 || h <= 0) return null;
+            float s = Math.min(1f, max / (float) Math.max(w, h));
+            int ow = Math.max(16, Math.round(w * s / 2f) * 2), oh = Math.max(16, Math.round(h * s / 2f) * 2);
+            return new int[]{ ow, oh };
+        } catch (Throwable t) { L.e("proxySize " + id, t); return null; }
+        finally { try { r.release(); } catch (Throwable ignored) { } }
+    }
+
     private static final class Row { long id; boolean vid; int w, h; String bucket, bname; long dur, when; }
 
     /** JSON: {"items":[[id,isVideo,w,h,bucket,durMs,uri]...newest first],"albums":[[bucket,name,count]...]} */
@@ -242,8 +259,8 @@ final class Gallery {
             String[] p = key.split("/");
             long id = Long.parseLong(p[1]);
             FileInputStream fin; long start0, total;
-            if (p[0].equals("c")) {
-                File f = new File(new File(ctx.getCacheDir(), "v"), id + ".mp4");
+            if (p[0].equals("c") || p[0].equals("x")) {
+                File f = new File(new File(ctx.getCacheDir(), p[0].equals("x") ? "px" : "v"), id + ".mp4");
                 fin = new FileInputStream(f); start0 = 0; total = f.length();
             } else {
                 AssetFileDescriptor afd = cr.openAssetFileDescriptor(videoUri(id), "r");
@@ -279,10 +296,11 @@ final class Gallery {
 
     static void clearCache(Context c) {
         try {
-            File dir = new File(c.getCacheDir(), "v");
-            File[] fs = dir.listFiles();
-            if (fs != null) for (File f : fs) //noinspection ResultOfMethodCallIgnored
-                f.delete();
+            for (String sub : new String[]{ "v", "px" }) {
+                File[] fs = new File(c.getCacheDir(), sub).listFiles();
+                if (fs != null) for (File f : fs) //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+            }
             File[] r = c.getCacheDir().listFiles();
             if (r != null) for (File f : r) if (f.isFile()) //noinspection ResultOfMethodCallIgnored
                 f.delete(); // render temps and any other leftovers

@@ -61,7 +61,8 @@ const board = $('#board');
 /* ---------- small ui helpers ---------- */
 function note(m, ms) { const t = $('#note'); t.textContent = m; t.classList.add('show'); clearTimeout(note.h); note.h = setTimeout(() => t.classList.remove('show'), ms || 2400); }
 function wait(on, msg, frac) {
-  $('#wait').classList.toggle('show', !!on); busyNow = !!on;
+  const was = busyNow; $('#wait').classList.toggle('show', !!on); busyNow = !!on;
+  if (was && !on && typeof scheduleVideos === 'function') setTimeout(() => { if (!busyNow) scheduleVideos(); }, 200);
   if (msg != null) $('#waitText').textContent = msg;
   $('#waitBar').style.display = frac == null ? 'none' : 'block';
   if (frac != null) $('#waitBar i').style.width = Math.round(clamp(frac, 0, 1) * 100) + '%';

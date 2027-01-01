@@ -49,6 +49,9 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCallback;
     private final List<String> picked = new ArrayList<>();
     private final ExecutorService io = Executors.newFixedThreadPool(2);
+    private final ExecutorService px = Executors.newSingleThreadExecutor();
+    private VideoRenderer proxer;
+    private final AtomicBoolean proxying = new AtomicBoolean(false);
     private final AtomicBoolean rendering = new AtomicBoolean(false);
     private final ByteArrayOutputStream putBase = new ByteArrayOutputStream(), putOver = new ByteArrayOutputStream();
 
@@ -92,7 +95,7 @@ public class MainActivity extends Activity {
                 if (!u.startsWith(ORIGIN)) return null;
                 int q = u.indexOf('?'); if (q < 0) q = u.indexOf('#');
                 String path = (q >= 0 ? u.substring(0, q) : u).substring(ORIGIN.length());
-                if (path.startsWith("sj/v/") || path.startsWith("sj/c/")) {
+                if (path.startsWith("sj/v/") || path.startsWith("sj/c/") || path.startsWith("sj/x/")) {
                     String range = null;
                     Map<String, String> rh = r.getRequestHeaders();
                     if (rh != null) for (Map.Entry<String, String> e : rh.entrySet()) if ("range".equalsIgnoreCase(e.getKey())) range = e.getValue();
@@ -294,6 +297,31 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Makes a small silent preview copy of a gallery video (8.9); answers sjProxy(id, url|null). */
+        @JavascriptInterface public void proxyVideo(final String id) {
+            px.execute(() -> {
+                String u = null;
+                try {
+                    long n = Long.parseLong(id);
+                    java.io.File dir = new java.io.File(getCacheDir(), "px"); //noinspection ResultOfMethodCallIgnored
+                    dir.mkdirs();
+                    java.io.File f = new java.io.File(dir, n + ".mp4");
+                    if (f.length() == 0) {
+                        while (rendering.get()) Thread.sleep(400); // saving needs the decoders
+                        proxying.set(true);
+                        try {
+                            int[] wh = gallery.proxySize(n, 640);
+                            if (proxer == null) proxer = new VideoRenderer(MainActivity.this, saver);
+                            if (wh == null || !proxer.proxy(Gallery.videoUri(n).toString(), wh[0], wh[1], f)) { //noinspection ResultOfMethodCallIgnored
+                                f.delete(); }
+                        } finally { proxying.set(false); }
+                    }
+                    if (f.length() > 0) u = ORIGIN + "sj/x/" + n;
+                } catch (Throwable t) { L.e("proxyVideo", t); }
+                js("window.sjProxy&&window.sjProxy(" + JSONObject.quote(id) + "," + (u == null ? "null" : JSONObject.quote(u)) + ")");
+            });
+        }
+
         @JavascriptInterface public String pickedUris() { synchronized (picked) { return new JSONArray(picked).toString(); } }
 
         @JavascriptInterface public int saveBegin(String name, String mime) { return saver.begin(name, mime); }
@@ -323,6 +351,10 @@ public class MainActivity extends Activity {
             askNotifyOnce();
             Thread t = new Thread(() -> {
                 try {
+                    // a preview copy in progress holds a decoder and the encoder; let it finish first (8.9)
+                    long until = System.currentTimeMillis() + 60000;
+                    while (proxying.get() && System.currentTimeMillis() < until) try { Thread.sleep(200); } catch (InterruptedException ie) { break; }
+                    try { Thread.sleep(300); } catch (InterruptedException ignored) { } // WebView players release their decoders
                     renderer.run(json, base, over, new VideoRenderer.Listener() {
                         long last = 0;
                         @Override public void progress(float f) {

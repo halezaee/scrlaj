@@ -107,6 +107,35 @@ final class VideoRenderer {
         }
     }
 
+    /** A small silent copy of one video, used only for the editor preview so many videos can play at once. */
+    boolean proxy(String uri, int W, int H, File out) {
+        File tmp = new File(ctx.getCacheDir(), "px_" + System.nanoTime() + ".mp4");
+        try {
+            Tile t = new Tile(); t.uri = uri; t.sound = false; t.rad = 0;
+            t.clip = new float[]{ 0, 0, 1, 1 }; t.draw = new float[]{ 0, 0, 1, 1 };
+            List<Tile> tiles = new ArrayList<>(); tiles.add(t);
+            int bitrate = Math.max(700000, W * H * 5);
+            render(W, H, 30, bitrate, false, 60000000L, tiles, null, null, tmp, new Listener() {
+                @Override public void progress(float f) { }
+                @Override public void done(boolean ok, String msg) { }
+            });
+            boolean fs = false;
+            try { fs = FastStart.process(tmp, out); } catch (Throwable e) { L.e("proxy faststart", e); }
+            //noinspection ResultOfMethodCallIgnored
+            if (!fs) { out.delete(); if (!tmp.renameTo(out)) return false; }
+            L.i("proxy " + W + "x" + H + " " + out.length() + " bytes");
+            return out.length() > 0;
+        } catch (Throwable e) {
+            L.e("proxy failed " + uri, e);
+            //noinspection ResultOfMethodCallIgnored
+            out.delete();
+            return false;
+        } finally {
+            //noinspection ResultOfMethodCallIgnored
+            tmp.delete();
+        }
+    }
+
     // ---------- encoder ----------
     private static int levelFor(int W, int H, int fps) {
         long mbs = (long) ((W + 15) / 16) * ((H + 15) / 16);
@@ -463,6 +492,21 @@ final class VideoRenderer {
         if (!startDecoder(t)) { t.stuck = true; L.i("loop restart failed, holding last frame"); }
     }
 
+    /** A decoder that stopped answering (or could not restart for a loop) is opened again at the current time (8.9). */
+    private boolean recover(Tile t, long tUs) {
+        try {
+            closeDecoder(t);
+            try { Thread.sleep(250); } catch (InterruptedException ignored) { }
+            long local = Math.max(0, tUs - t.offsetUs);
+            if (t.loopLenUs > 0 && local >= t.loopLenUs) { t.offsetUs += (local / t.loopLenUs) * t.loopLenUs; local = tUs - t.offsetUs; }
+            long base = t.basePts == Long.MIN_VALUE ? 0 : t.basePts;
+            t.ex.seekTo(base + local, MediaExtractor.SEEK_TO_PREVIOUS_SYNC);
+            t.inputDone = false; t.eosOut = false; t.pendIdx = -1; t.stuck = false;
+            if (!startDecoder(t)) { t.stuck = true; return false; }
+            return true;
+        } catch (Throwable e) { L.e("recover", e); t.stuck = true; return false; }
+    }
+
     private final MediaCodec.BufferInfo dinfo = new MediaCodec.BufferInfo();
 
     /** Gets the next decoded frame into t.pendIdx. Returns false at end of stream or when the decoder is stuck. */
@@ -748,10 +792,14 @@ final class VideoRenderer {
             ByteBuffer pix = ByteBuffer.allocateDirect(fw * fh * 4).order(ByteOrder.nativeOrder());
             bm = Bitmap.createBitmap(fw, fh, Bitmap.Config.ARGB_8888);
             java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream(fw * fh / 2);
-            int lastNo = -1; long lastOff = -1; int lastLen = 0;
+            int lastNo = -1; long lastOff = -1; int lastLen = 0; int retries = 0;
             for (int i = 0; i < frames; i++) {
                 long tUs = i * 1000000L / fps;
                 try { advance(t, tUs, half); } catch (Throwable e) { L.e("dump advance", e); t.stuck = true; }
+                if (t.stuck && t.ex != null && retries < 4) {
+                    retries++; L.i("clip " + k + " decoder stuck at " + tUs / 1000 + " ms, reopening #" + retries);
+                    if (recover(t, tUs)) { try { advance(t, tUs, half); } catch (Throwable e) { L.e("dump advance 2", e); t.stuck = true; } }
+                }
                 if (t.hasFrame && t.frameNo != lastNo) {
                     GLES20.glClearColor(0f, 0f, 0f, 1f);
                     GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);

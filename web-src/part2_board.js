@@ -53,29 +53,74 @@ function dropItem(it) {
 }
 
 /* ---------- live videos: only a few decode at once ---------- */
-const LIVE_MAX = HOST ? 4 : 6;
-function videoSrc(it) { return it.cached || it.view || it.uri; }
+const PROXY = !!(HOST && HOST.proxyVideo);
+// Android 8.9+: with more than 4 videos the editor plays small preview copies, so up to 12 move at once.
+// A full-size video costs 3 of the 12; saving always uses the originals.
+const LIVE_MAX = PROXY ? 12 : HOST ? 4 : 6;
+const PROXY_FROM = 5;
+function videoSrc(it) { return it.proxy || it.cached || it.view || it.uri; }
 function videoFailed(it) {
   const v = it.media; if (!v.getAttribute('src')) return;
   hlog('video error ' + (v.error ? v.error.code : '?') + ' ' + videoSrc(it));
+  if (it.proxy && v.getAttribute('src') === it.proxy) { it.proxy = null; it.proxyBad = true; v.src = videoSrc(it); v.play().catch(() => {}); return; }
   if (HOST && it.nid != null && !it.cached && !it.askedCache && HOST.cacheVideo) { it.askedCache = true; try { HOST.cacheVideo(String(it.nid)); } catch (e) {} return; }
   it.dead = true; it.tile.classList.remove('playing');
 }
 window.sjCached = (id, url) => {
-  S.items.forEach(it => { if (it.kind === 'vid' && String(it.nid) === String(id)) { if (url) { it.cached = url; it.media.src = url; it.media.play().catch(() => {}); } else it.dead = true; } });
+  S.items.forEach(it => { if (it.kind === 'vid' && String(it.nid) === String(id)) { if (url) { it.cached = url; if (!it.proxy) { it.media.src = url; it.media.play().catch(() => {}); } } else if (!it.proxy) it.dead = true; } });
 };
+window.sjProxy = (id, url) => {
+  S.items.forEach(it => {
+    if (it.kind !== 'vid' || String(it.nid) !== String(id)) return;
+    it.proxyAsked = false;
+    if (!url) { it.proxyBad = true; return; }
+    it.proxy = url;
+    const v = it.media;
+    if (v.getAttribute('src')) { const t = v.currentTime || 0; v.src = url; v.addEventListener('loadedmetadata', () => { try { v.currentTime = t % (v.duration || 1e9); } catch (e) {} }, { once: true }); if (!document.hidden && !busyNow) v.play().catch(() => {}); }
+  });
+  if (!busyNow) scheduleVideos();
+};
+function askProxies(vids) {
+  if (!PROXY || vids.length < PROXY_FROM) return;
+  vids.forEach(it => { if (it.nid != null && !it.proxy && !it.proxyAsked && !it.proxyBad && !it.dead) { it.proxyAsked = true; try { HOST.proxyVideo(String(it.nid)); } catch (e) { it.proxyBad = true; } } });
+}
 function scheduleVideos() {
   let n = 0; const lead = soundLead();
-  S.items.forEach(it => {
-    if (it.kind !== 'vid') return;
-    const v = it.media; const want = n < LIVE_MAX && !it.dead && it.tile.isConnected; if (want) n++;
+  const vids = S.items.filter(it => it.kind === 'vid');
+  askProxies(vids);
+  const many = PROXY && vids.length >= PROXY_FROM;
+  vids.forEach(it => {
+    const v = it.media;
+    const cost = !PROXY ? 1 : many && !it.proxy ? 4 : (many ? 1 : 3);
+    const want = n + cost <= LIVE_MAX && !it.dead && it.tile.isConnected; if (want) n += cost;
     if (want) {
-      if (!v.getAttribute('src')) v.src = videoSrc(it);
+      const src = many ? videoSrc(it) : (it.cached || it.view || it.uri);
+      if (v.getAttribute('src') !== src) { const t = v.getAttribute('src') ? (v.currentTime || 0) : 0; v.src = src; if (t) v.addEventListener('loadedmetadata', () => { try { v.currentTime = t % (v.duration || 1e9); } catch (e) {} }, { once: true }); }
       v.muted = muteFor(it, lead);
       if (v.paused && !document.hidden) v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
     } else if (v.getAttribute('src')) { v.pause(); v.removeAttribute('src'); try { v.load(); } catch (e) {} it.tile.classList.remove('playing'); }
   });
 }
+// Watchdog (8.9): a video the phone stops (decoder taken away, stalled stream) is restarted where it was.
+setInterval(() => {
+  if (busyNow || document.hidden || !S.items) return;
+  S.items.forEach(it => {
+    if (it.kind !== 'vid' || it.dead || !it.tile || !it.tile.isConnected) return;
+    const v = it.media; if (!v.getAttribute('src')) { it.wd = null; return; }
+    if (v.paused) { v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); }
+    const t = v.currentTime || 0;
+    if (it.wd && Math.abs(t - it.wd.t) < 0.01) {
+      if (++it.wd.n >= 2) {
+        it.wd = null; it.kicks = (it.kicks || 0) + 1; hlog('video stuck, restart ' + it.nid + ' #' + it.kicks);
+        const src = v.getAttribute('src'); const at = isFinite(v.duration) && v.duration > 0 ? t % v.duration : t;
+        try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {}
+        v.src = src;
+        v.addEventListener('loadedmetadata', () => { try { v.currentTime = at; } catch (e) {} }, { once: true });
+        v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+      }
+    } else it.wd = { t, n: 0 };
+  });
+}, 1000);
 function pauseAll() { S.items.forEach(it => { if (it.kind === 'vid') try { it.media.pause(); } catch (e) {} }); }
 window.sjPause = () => pauseAll();
 window.sjResume = () => { if (!busyNow) scheduleVideos(); };

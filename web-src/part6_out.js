@@ -295,6 +295,8 @@ async function nativeVideo(region, W, H, name, msg) {
     return { uri: it.uri, sound: !!it.sound, clip: [nx(r.x), r.y / region.h, r.w / region.w, r.h / region.h], draw: [nx(cv.x), cv.y / region.h, cv.w / region.w, cv.h / region.h], rad: Math.min(S.radius, r.w / 2, r.h / 2) / region.w };
   });
   const spec = { w: W, h: H, fps: 30, bitrate: vq.rate, level40: S.vq === 1080, maxMs: 60000, over, tiles, name: name + '.mp4' };
+  // let go of every editor player first, so the phone's video decoders are free for the save (8.9)
+  S.items.forEach(it => { if (it.kind === 'vid' && it.media.getAttribute('src')) { try { it.media.pause(); it.media.removeAttribute('src'); it.media.load(); } catch (er) {} it.tile.classList.remove('playing'); } });
   const done = new Promise(res => { renderWait = { res, msg }; });
   if (!HOST.renderVideo(JSON.stringify(spec))) { renderWait = null; throw new Error('a video is already saving'); }
   if (HOST.canNotify) $('#waitHint').textContent = "You can leave SCRLAJ. We'll let you know when it's saved";
@@ -420,7 +422,7 @@ async function webVideo(tag) {
   await renderOut(bg.getContext('2d'), { e, ox: 0, noText: true, split: true, skip: it => it.kind === 'vid' });
   let top = null; if (polTopNeeded()) { top = document.createElement('canvas'); top.width = W; top.height = H; await renderOut(top.getContext('2d'), { e, ox: 0, onlyText: true, split: true }); }
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  vids.forEach(it => { const v = it.media; if (!v.getAttribute('src')) v.src = videoSrc(it); v.loop = false; });
+  vids.forEach(it => { const v = it.media; if (!v.getAttribute('src')) v.src = (it.cached || it.view || it.uri); v.loop = false; });
   let dur = 0; vids.forEach(it => { const d = it.media.duration; if (isFinite(d)) dur = Math.max(dur, d); }); dur = clamp(dur || 3, 1, 60);
   const frame = () => { x.drawImage(bg, 0, 0); S.items.forEach((it, i) => { if (it.kind === 'vid' && rects[i] && it.media.readyState >= 2) drawTile(x, it, it.media, rects[i], e, 0, true); }); if (top) x.drawImage(top, 0, 0); };
   const stream = c.captureStream(30);
